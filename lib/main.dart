@@ -2,7 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'screens/splash_screen.dart';
-import 'theme.dart';
+import 'theme/theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,7 +26,7 @@ class WarungKuhApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'WarungKuh POS',
+      title: 'WarungKuh',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       scrollBehavior: _AppScrollBehavior(),

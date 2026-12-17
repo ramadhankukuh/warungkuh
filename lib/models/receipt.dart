@@ -5,45 +5,68 @@ class ReceiptLine {
   final String name;
   final int qty;
   final int price;
-  const ReceiptLine(
-      {required this.name, required this.qty, required this.price});
+  const ReceiptLine({
+    required this.name,
+    required this.qty,
+    required this.price,
+  });
 
   int get total => qty * price;
 }
 
+/// Data nota pesanan konsumen (tanpa PB1).
 class ReceiptData {
   final String invoice;
   final DateTime time;
-  final String kasir;
+  final String customer;
   final List<ReceiptLine> lines;
   final int subtotal;
-  final int tax;
+  final int shippingCost;
   final int total;
-  final String method; // 'Tunai' | 'QRIS'
-  final int tendered;
-  final int change;
+
+  /// Paket pengiriman: Reguler, Ekspres, Ambil di warung.
+  final String shippingPackage;
+  final String shippingEta;
+  final String destination;
+  final String address;
+
+  /// Metode: Transfer BCA, QRIS, Bayar di tempat.
+  final String method;
+
+  /// Status: Menunggu verifikasi, Diproses, Selesai.
+  final String status;
+
+  /// Lokasi/nama file bukti pembayaran (simulasi lokal; penyimpanan menyusul).
+  final String proof;
 
   const ReceiptData({
     required this.invoice,
     required this.time,
-    required this.kasir,
+    required this.customer,
     required this.lines,
     required this.subtotal,
-    required this.tax,
+    required this.shippingCost,
     required this.total,
+    required this.shippingPackage,
+    required this.shippingEta,
+    required this.destination,
+    required this.address,
     required this.method,
-    required this.tendered,
-    required this.change,
+    required this.status,
+    this.proof = '',
   });
 
-  /// Teks struk untuk dikirim lewat WhatsApp.
+  bool get isCompleted => status == 'Selesai';
+  bool get isWaiting => status == 'Menunggu verifikasi';
+
+  /// Teks nota polos untuk dibagikan.
   String toPlainText() {
     final b = StringBuffer();
     b.writeln(kStoreName);
     b.writeln(kStoreAddress);
     b.writeln('No: $invoice');
-    b.writeln(formatDateTime(time));
-    b.writeln('Kasir: $kasir');
+    b.writeln(formatTanggal(time));
+    b.writeln('Pelanggan: $customer');
     b.writeln('--------------------------');
     for (final l in lines) {
       b.writeln(l.name);
@@ -51,12 +74,13 @@ class ReceiptData {
     }
     b.writeln('--------------------------');
     b.writeln('Subtotal : ${rupiah(subtotal)}');
-    b.writeln('PB1 (10%): ${rupiah(tax)}');
+    b.writeln('Ongkir   : ${shippingCost == 0 ? 'Gratis' : rupiah(shippingCost)}');
     b.writeln('TOTAL    : ${rupiah(total)}');
-    b.writeln('Bayar ($method): ${rupiah(tendered)}');
-    if (method == 'Tunai') b.writeln('Kembali  : ${rupiah(change)}');
-    b.writeln('--------------------------');
-    b.writeln('Thank you for your order!');
+    b.writeln('Paket    : $shippingPackage ($shippingEta)');
+    b.writeln('Tujuan   : $destination');
+    b.writeln('Alamat   : $address');
+    b.writeln('Metode   : $method');
+    b.writeln('Status   : $status');
     return b.toString();
   }
 }

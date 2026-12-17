@@ -1,18 +1,19 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../data/products.dart';
 import '../models/cart.dart';
 import '../models/product.dart';
-import '../theme.dart';
+import '../theme/theme.dart';
 import '../widgets/product_card.dart';
-import '../widgets/shell_widgets.dart';
 
-/// Tab Katalog (isi katalog.html): search, segmented control, grid produk.
+/// 03. Tab Katalog: sapaan, tombol menu, cari, chip kategori, grid produk.
 class CatalogPage extends StatefulWidget {
   const CatalogPage({
     super.key,
     required this.cart,
-    required this.subtitle,
+    required this.nama,
     required this.onMenu,
     required this.onAdd,
     required this.onRemove,
@@ -20,7 +21,7 @@ class CatalogPage extends StatefulWidget {
   });
 
   final Cart cart;
-  final String subtitle;
+  final String nama;
   final VoidCallback onMenu;
   final ValueChanged<Product> onAdd;
   final ValueChanged<Product> onRemove;
@@ -35,13 +36,6 @@ class _CatalogPageState extends State<CatalogPage> {
   final FocusNode _focus = FocusNode();
   String _category = 'semua';
   String _query = '';
-  bool _focused = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _focus.addListener(() => setState(() => _focused = _focus.hasFocus));
-  }
 
   @override
   void dispose() {
@@ -63,109 +57,134 @@ class _CatalogPageState extends State<CatalogPage> {
     }).toList();
   }
 
-  Widget _searchBar() {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: _focused ? Colors.white : const Color(0xCCE3E3E8),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: _focused
-              ? AppColors.primary.withAlpha(77)
-              : const Color(0x08000000),
-          width: _focused ? 2 : 1,
-        ),
-      ),
+  void _clearSearch() {
+    _search.clear();
+    setState(() => _query = '');
+  }
+
+  Widget _header() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
       child: Row(
         children: [
-          const Icon(Icons.search, size: 20, color: AppColors.subtle),
-          const SizedBox(width: 8),
           Expanded(
-            child: TextField(
-              controller: _search,
-              focusNode: _focus,
-              onChanged: (v) => setState(() => _query = v),
-              style: const TextStyle(fontSize: 15, color: Colors.black),
-              cursorColor: AppColors.primary,
-              decoration: const InputDecoration(
-                hintText: 'Cari menu kopi, teh, gorengan...',
-                hintStyle: TextStyle(fontSize: 15, color: AppColors.subtle),
-                isCollapsed: true,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                filled: false,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Halo, ${widget.nama}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.body.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.mute,
+                  ),
+                ),
+                const Text('Mau jajan apa?', style: AppText.h2),
+              ],
             ),
           ),
-          if (_query.isNotEmpty)
-            GestureDetector(
-              onTap: () {
-                _search.clear();
-                setState(() => _query = '');
-              },
-              child:
-                  const Icon(Icons.cancel, size: 18, color: AppColors.subtle),
-            ),
+          const SizedBox(width: 12),
+          AppIconButton(
+            icon: Icons.more_vert,
+            semanticLabel: 'Buka menu',
+            onPressed: widget.onMenu,
+          ),
         ],
       ),
     );
   }
 
-  Widget _segments() {
-    final options = <(String, String)>[
-      ('semua', 'Semua (${kProducts.length})'),
-      ('minuman', 'Minuman'),
-      ('camilan', 'Camilan'),
-    ];
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: const Color(0xE6E3E3E8),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          for (final o in options)
+  Widget _searchBar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Container(
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.input),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.search, size: 18, color: AppColors.mute),
+            const SizedBox(width: 10),
             Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => setState(() => _category = o.$1),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color:
-                        _category == o.$1 ? Colors.white : Colors.transparent,
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: _category == o.$1
-                        ? const [
-                            BoxShadow(
-                              color: Color(0x14000000),
-                              blurRadius: 3,
-                              offset: Offset(0, 1),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Text(
-                    o.$2,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight:
-                          _category == o.$1 ? FontWeight.w600 : FontWeight.w500,
-                      color: _category == o.$1
-                          ? Colors.black
-                          : const Color(0xFF636366),
+              child: TextField(
+                controller: _search,
+                focusNode: _focus,
+                onChanged: (v) => setState(() => _query = v),
+                textInputAction: TextInputAction.search,
+                style: AppText.body.copyWith(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  height: 1.2,
+                ),
+                cursorColor: AppColors.accent,
+                decoration: const InputDecoration(
+                  hintText: 'Cari es teh, lumpia, kopi',
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  filled: false,
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ),
+            if (_query.isNotEmpty)
+              Semantics(
+                button: true,
+                label: 'Hapus pencarian',
+                excludeSemantics: true,
+                onTap: _clearSearch,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(22),
+                  onTap: _clearSearch,
+                  child: const SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Center(
+                      child: Icon(
+                        Icons.cancel,
+                        size: 18,
+                        color: AppColors.mute,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _chips() {
+    const options = <(String, String)>[
+      ('semua', 'Semua'),
+      ('minuman', 'Minuman'),
+      ('camilan', 'Camilan'),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (var i = 0; i < options.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              AppChip(
+                label: options[i].$2,
+                selected: _category == options[i].$1,
+                onTap: () => setState(() => _category = options[i].$1),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -173,83 +192,81 @@ class _CatalogPageState extends State<CatalogPage> {
   @override
   Widget build(BuildContext context) {
     final items = _filtered;
-    return LayoutBuilder(
-      builder: (context, box) {
-        final w = box.maxWidth;
-        final cols = w < 600 ? 2 : (w < 820 ? 3 : 4);
-        const pad = 16.0;
-        const gap = 12.0;
-        final itemW = (w - pad * 2 - gap * (cols - 1)) / cols;
-        return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 900),
-            child: CustomScrollView(
-              slivers: [
-                // Header ikut ke-scroll bersama konten.
-                SliverToBoxAdapter(
-                  child: AppHeader(
-                    subtitle: widget.subtitle,
-                    onMenu: widget.onMenu,
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(pad, 8, pad, 0),
-                    child: Column(
-                      children: [
-                        _searchBar(),
-                        const SizedBox(height: 12),
-                        _segments(),
-                        const SizedBox(height: 14),
-                      ],
-                    ),
-                  ),
-                ),
-                if (items.isEmpty)
-                  const SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(vertical: 48),
-                      child: Center(
-                        child: Text(
-                          'Menu tidak ditemukan',
-                          style: TextStyle(color: AppColors.subtle),
+    return SafeArea(
+      bottom: false,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final w = box.maxWidth;
+          final cols = w < 600 ? 2 : (w < 820 ? 3 : 4);
+          const pad = 16.0;
+          const gap = 12.0;
+          final contentW = w > 900 ? 900.0 : w;
+          final itemW = (contentW - pad * 2 - gap * (cols - 1)) / cols;
+          final scaler = MediaQuery.textScalerOf(context);
+          final textBlockH = math.max(
+            44.0,
+            scaler.scale(14) * 1.35 + 1 + scaler.scale(12) * 1.4,
+          );
+          final cardExtent = itemW +
+              7 +
+              textBlockH +
+              2 +
+              scaler.scale(15) * 1.3 +
+              4;
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(child: _header()),
+                  SliverToBoxAdapter(child: _searchBar()),
+                  SliverToBoxAdapter(child: _chips()),
+                  if (items.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 48),
+                        child: Center(
+                          child: Text(
+                            'Menu tidak ditemukan',
+                            style: AppText.body.copyWith(color: AppColors.mute),
+                          ),
                         ),
                       ),
-                    ),
-                  )
-                else
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(pad, 0, pad, 190),
-                    sliver: ListenableBuilder(
-                      listenable: widget.cart,
-                      builder: (context, _) => SliverGrid(
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                      sliver: SliverGrid(
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: cols,
-                          mainAxisSpacing: gap,
+                          mainAxisSpacing: 20,
                           crossAxisSpacing: gap,
-                          mainAxisExtent: itemW + 90,
+                          mainAxisExtent: cardExtent,
                         ),
                         delegate: SliverChildBuilderDelegate(
                           (context, i) {
                             final p = items[i];
-                            return ProductCard(
-                              product: p,
-                              remaining: p.stock - widget.cart.qtyOf(p),
-                              onAdd: () => widget.onAdd(p),
-                              onRemove: () => widget.onRemove(p),
-                              onDetail: () => widget.onDetail(p),
+                            return ListenableBuilder(
+                              listenable: widget.cart,
+                              builder: (context, _) => ProductCard(
+                                product: p,
+                                remaining: p.stock - widget.cart.qtyOf(p),
+                                onAdd: () => widget.onAdd(p),
+                                onRemove: () => widget.onRemove(p),
+                                onDetail: () => widget.onDetail(p),
+                              ),
                             );
                           },
                           childCount: items.length,
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

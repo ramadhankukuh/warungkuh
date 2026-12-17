@@ -1,5 +1,5 @@
 name: warungkuh_pos
-description: WarungKuh POS - aplikasi kasir warung offline
+description: WarungKuh - aplikasi pesan makanan dan minuman warung lokal
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -12,6 +12,7 @@ dependencies:
   cupertino_icons: ^1.0.6
   shared_preferences: ^2.2.2
   url_launcher: ^6.2.5
+  image_picker: ^1.1.2
 
 dev_dependencies:
   flutter_test:
@@ -24,3 +25,15 @@ flutter:
   assets:
     - assets/logo.png
     - assets/products/
+
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800

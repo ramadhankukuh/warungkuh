@@ -10,14 +10,60 @@ String rupiah(int value) {
   return '${negative ? '-' : ''}Rp $buf';
 }
 
+/// Angka ribuan tanpa mata uang: 10000 -> "10.000"
+String formatAngka(int value) => rupiah(value).replaceFirst('Rp ', '');
+
 String _two(int n) => n.toString().padLeft(2, '0');
+
+const List<String> _bulan = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+];
 
 String formatDateTime(DateTime d) =>
     '${_two(d.day)}/${_two(d.month)}/${d.year} ${_two(d.hour)}:${_two(d.minute)}';
 
-/// Nomor nota: CK-2026-0001
-String invoiceNumber(DateTime d, int seq) =>
-    'CK-${d.year}-${seq.toString().padLeft(4, '0')}';
+/// Format tanggal Indonesia: "17 Des 2026, 14:32"
+String formatTanggal(DateTime d) =>
+    '${d.day} ${_bulan[d.month - 1]} ${d.year}, ${_two(d.hour)}:${_two(d.minute)}';
 
-/// "Rp28.500" (tanpa spasi, seperti tombol di desain katalog).
+/// Tanggal singkat: "17 Des 2026"
+String formatTanggalSingkat(DateTime d) =>
+    '${d.day} ${_bulan[d.month - 1]} ${d.year}';
+
+/// Tanggal angka: "17/12/2026"
+String formatTanggalSlash(DateTime d) =>
+    '${_two(d.day)}/${_two(d.month)}/${d.year}';
+
+/// Hari/bulan: "17/12"
+String formatHariBulan(DateTime d) => '${_two(d.day)}/${_two(d.month)}';
+
+String bulanSingkat(DateTime d) => _bulan[d.month - 1];
+
+/// Angka rupiah ringkas untuk grafik: 1020000 -> "1,02 jt", 791000 -> "791 rb".
+String formatRupiahRingkas(int value) {
+  if (value >= 1000000) {
+    return '${(value / 1000000).toStringAsFixed(2).replaceAll('.', ',')} jt';
+  }
+  if (value >= 1000) {
+    return '${(value / 1000).round()} rb';
+  }
+  return '$value';
+}
+
+/// Nomor nota: WK-2026-0001
+String invoiceNumber(DateTime d, int seq) =>
+    'WK-${d.year}-${seq.toString().padLeft(4, '0')}';
+
+/// "Rp28.500" (tanpa spasi).
 String rupiahTight(int value) => rupiah(value).replaceFirst('Rp ', 'Rp');
