@@ -1,0 +1,13 @@
+TURSO_DATABASE_URL=libsql://<db>-<org>.turso.io
+TURSO_AUTH_TOKEN=
+JWT_SECRET=
+GOOGLE_CLIENT_ID=            # client Web (audience ID token)
+FACEBOOK_APP_ID=
+FACEBOOK_APP_SECRET=
+RAJAONGKIR_API_KEY=
+RAJAONGKIR_BASE_URL=https://rajaongkir.komerce.id/api/v1
+ORIGIN_DESTINATION_ID=       # ID RajaOngkir untuk Bandungrejo, Mranggen, Demak
+MIDTRANS_SERVER_KEY=SB-Mid-server-xxxx
+MIDTRANS_CLIENT_KEY=SB-Mid-client-xxxx
+MIDTRANS_IS_PRODUCTION=false
+ADMIN_SEED_PASSWORD=

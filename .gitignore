@@ -56,3 +56,10 @@ app.*.map.json
 # Dokumen desain lokal (tidak untuk di-commit)
 /PLAN_REDESAIN_UIUX.md
 /WarungKuh redesign.html
+
+# Rahasia backend & signing (jangan pernah di-commit)
+backend/.dev.vars
+.env*
+*.jks
+key.properties
+google-services.json

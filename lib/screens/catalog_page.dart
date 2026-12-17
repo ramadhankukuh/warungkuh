@@ -2,11 +2,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../api/products_repository.dart';
 import '../data/products.dart';
 import '../models/cart.dart';
 import '../models/product.dart';
 import '../theme/theme.dart';
+import '../widgets/common.dart';
 import '../widgets/product_card.dart';
+import '../env.dart';
 
 /// 03. Tab Katalog: sapaan, tombol menu, cari, chip kategori, grid produk.
 class CatalogPage extends StatefulWidget {
@@ -36,6 +39,25 @@ class _CatalogPageState extends State<CatalogPage> {
   final FocusNode _focus = FocusNode();
   String _category = 'semua';
   String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _muatProduk();
+  }
+
+  /// Katalog dari database via backend; offline -> aset lokal tetap tampil.
+  Future<void> _muatProduk() async {
+    final lama = kProducts.map((p) => p.id).join(',');
+    final dariApi = await refreshProductsFromApi();
+    if (!mounted) return;
+    if (!dariApi && apiBaseUrl.isNotEmpty) {
+      showPillToast(context, 'Server tidak terjangkau, menampilkan menu lokal');
+    }
+    if (dariApi && kProducts.map((p) => p.id).join(',') != lama) {
+      setState(() {});
+    }
+  }
 
   @override
   void dispose() {

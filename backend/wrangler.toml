@@ -1,0 +1,6 @@
+name = "warungkuh-backend"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Rahasia diisi lewat: npx wrangler secret put <NAMA>
+# Untuk lokal, salin .dev.vars.example menjadi .dev.vars
