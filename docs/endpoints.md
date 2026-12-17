@@ -31,13 +31,13 @@ Konstanta `ORIGIN_DESTINATION_ID` = ID RajaOngkir warung (Bandungrejo, Mranggen,
 | Method & path | Body/Query | Fungsi |
 |---|---|---|
 | `GET /shipping/destinations?q=` | `?q=nama daerah` | Cari ID tujuan (cache backend untuk hemat kuota) |
-| `POST /shipping/cost` | `{destinationId, items:[{produkId, qty}], kurir?}` | Opsi kurir+layanan: kode, layanan, deskripsi, tarif, ETD. Fallback: `lib/data/shipping.dart` (label "perkiraan") |
+| `POST /shipping/cost` | `{destinationId, items:[{produkId, qty}]}` | `{beratGram, options[]}`: `kode`, `layanan`, `deskripsi`, `tarif`, `etd`. Fallback: `lib/data/shipping.dart` (label "perkiraan") |
 
 ## Pesanan (user)
 
 | Method & path | Body | Fungsi |
 |---|---|---|
-| `POST /orders` | `{items:[{produkId, qty}], destinationId, kurir, layanan, alamat, metode}` | Server hitung ulang harga/stok/ongkir; tulis `jual`+`detailjual` satu transaksi; kurangi stok; metode `midtrans` → buat Snap → `{pesanan, redirectUrl}` |
+| `POST /orders` | `{items:[{produkId, qty}], destinationId, tujuanLabel, kurir, layanan, alamat, metode}` | Server hitung ulang harga/stok/ongkir; `kurir`+`layanan` = `kode`+`layanan` persis dari `/shipping/cost`; tulis `jual`+`detailjual` satu transaksi; kurangi stok; metode `midtrans` → buat Snap → `{pesanan, redirectUrl}` |
 | `GET /orders` | — | History belanja user (terbaru dulu) |
 | `GET /orders/:id` | — | Detail + data nota |
 | `POST /orders/:id/proof` | multipart `file` | Upload bukti bayar: hanya gambar, ≤2 MB, hanya pemilik → status `menunggu_verifikasi`, simpan data URL di `jual.bukti_url` |

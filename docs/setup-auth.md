@@ -29,6 +29,16 @@ Nilai client ID / app ID **tidak boleh dikarang** — ikuti langkah ini pakai ak
 7. **Selama app berstatus Development, hanya role (admin/developer/tester) yang bisa login.** Tambahkan akun dosen/penguji sebagai tester di Roles, atau siapkan fallback login Google + lokal untuk demo.
 8. Alur: app minta access token → `POST /auth/facebook` → server cek `debug_token` dengan app token → ambil profil `/me` → akun `provider='facebook'`.
 
+## SHA-1 / key hash (mesin ini, debug keystore)
+
+- **Google (SHA-1 hex)**: `D2:EE:F4:7B:2D:47:BE:D4:85:47:A6:58:A8:18:76:68:D8:80:DB:6E`
+  Dipakai saat membuat **OAuth client Android** (debug + release APK yang masih ditandatangani debug key).
+- **Facebook (key hash Base64)**: `0u70ey1HvtSFR6ZYqBh2aNiA224=`
+  Tempel di Facebook for Developers → platform Android → **Key Hashes**.
+
+Ulang kalau ganti komputer atau buat release keystore sendiri:
+`keytool` ada di `C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe`.
+
 ## Checklist cepat
 
 - [x] `applicationId` sudah final: **`id.web.kuh.rasaloka`** (Fase 13; rebrand tampilan ke "RasaLoka" menyusul, ID ini tidak berubah lagi)

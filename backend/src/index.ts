@@ -9,10 +9,12 @@ import shipping from './routes/shipping';
 
 const app = new Hono<AppEnv>();
 app.get('/health', (c) => c.json({ ok: true }));
+// auth: '/auth/*' + '/me'; admin: '/admin/*' (guard use('*') di akhir supaya
+// path tak dikenal tetap terjaga, handler yang cocok tidak lewat guard).
 app.route('/', auth);
 app.route('/', products);
-app.route('/', shipping);
-app.route('/', orders);
+app.route('/shipping', shipping);
+app.route('/orders', orders);
 app.route('/', payments);
 app.route('/', admin);
 

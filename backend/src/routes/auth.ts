@@ -108,7 +108,7 @@ async function masukSosial(
 }
 
 // Login Google: idToken dikirim klien, diverifikasi di server (JWKS + aud + iss).
-auth.post('/google', async (c) => {
+auth.post('/auth/google', async (c) => {
   const body = await c.req.json<{ idToken?: string }>().catch(() => null);
   const idToken = body?.idToken ?? '';
   if (!idToken) return c.json({ error: 'ID token Google wajib diisi' }, 400);
@@ -126,7 +126,7 @@ auth.post('/google', async (c) => {
 });
 
 // Login Facebook: access token dikirim klien, diverifikasi via Graph API.
-auth.post('/facebook', async (c) => {
+auth.post('/auth/facebook', async (c) => {
   const body = await c.req.json<{ accessToken?: string }>().catch(() => null);
   const accessToken = body?.accessToken ?? '';
   if (!accessToken) return c.json({ error: 'Token Facebook wajib diisi' }, 400);
@@ -148,7 +148,7 @@ auth.post('/facebook', async (c) => {
 });
 
 // Daftar akun baru + baris konsumen kosong.
-auth.post('/register', async (c) => {
+auth.post('/auth/register', async (c) => {
   const b = bersih(await c.req.json().catch(() => null));
   const nama = (b.nama ?? '').trim();
   const username = (b.username ?? '').trim();
@@ -183,7 +183,7 @@ auth.post('/register', async (c) => {
   return c.json({ user: hasil.rows[0] }, 201);
 });
 
-auth.post('/login', async (c) => {
+auth.post('/auth/login', async (c) => {
   const b = bersih(await c.req.json().catch(() => null));
   const username = (b.username ?? '').trim();
   const password = b.password ?? '';
