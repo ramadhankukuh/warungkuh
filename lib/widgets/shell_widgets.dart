@@ -74,6 +74,98 @@ class QuickMenu extends StatelessWidget {
   }
 }
 
+/// App bar langkah checkout: tombol kembali, judul, "Langkah x dari 2",
+/// dan garis progres dua segmen.
+class CheckoutAppBar extends StatelessWidget {
+  const CheckoutAppBar({
+    super.key,
+    required this.title,
+    required this.step,
+  });
+
+  final String title;
+  final int step;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SafeArea(
+          bottom: false,
+          child: SizedBox(
+            height: 64,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 10, 16, 10),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: IconButton(
+                      padding: EdgeInsets.zero,
+                      tooltip: 'Kembali',
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(
+                        Icons.chevron_left,
+                        size: 26,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: AppText.family,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.18,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Langkah $step dari 2',
+                    style: AppText.captionStrong.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.mute,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              for (var i = 1; i <= 2; i++) ...[
+                if (i > 1) const SizedBox(width: 6),
+                Expanded(
+                  child: Container(
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: i <= step ? AppColors.accent : AppColors.line,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _MenuDivider extends StatelessWidget {
   const _MenuDivider();
 

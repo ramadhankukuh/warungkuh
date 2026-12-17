@@ -4,8 +4,7 @@ import '../models/receipt.dart';
 import '../models/transaction_store.dart';
 import '../theme/theme.dart';
 import '../utils/format.dart';
-import '../widgets/receipt_sheet.dart';
-import 'payment_screen.dart' show showAppSheet;
+import 'nota_screen.dart';
 
 /// 09. Riwayat belanja: filter Semua / Diproses / Selesai dan kartu nota.
 class HistoryPage extends StatefulWidget {
@@ -19,10 +18,14 @@ class _HistoryPageState extends State<HistoryPage> {
   String _filter = 'semua';
 
   bool _matches(ReceiptData r) {
-    // Transaksi lama (sebelum Fase 3) dianggap selesai.
-    const status = 'selesai';
-    if (_filter == 'semua') return true;
-    return _filter == status;
+    switch (_filter) {
+      case 'diproses':
+        return !r.isCompleted;
+      case 'selesai':
+        return r.isCompleted;
+      default:
+        return true;
+    }
   }
 
   @override
@@ -68,8 +71,9 @@ class _HistoryPageState extends State<HistoryPage> {
                 child: ListenableBuilder(
                   listenable: TransactionStore.instance,
                   builder: (context, _) {
-                    final items =
-                        TransactionStore.instance.items.where(_matches).toList();
+                    final items = TransactionStore.instance.items
+                        .where(_matches)
+                        .toList();
                     if (items.isEmpty) {
                       return Center(
                         child: Padding(
@@ -122,20 +126,18 @@ class _HistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final summary = receipt.lines
-        .map((l) => '${l.name} ×${l.qty}')
-        .join(', ');
+    final summary = receipt.lines.map((l) => '${l.name} ×${l.qty}').join(', ');
+    final ok = receipt.isCompleted;
     return AppCard(
       padding: const EdgeInsets.all(14),
-      onTap: () => showAppSheet<void>(
-        context,
-        background: AppColors.paper,
-        builder: (_) => ReceiptSheet(data: receipt),
+      onTap: () => Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(builder: (_) => NotaScreen(data: receipt)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Text(
@@ -152,10 +154,10 @@ class _HistoryCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              const StatusBadge(
-                label: 'Selesai',
-                foreground: AppColors.success,
-                background: AppColors.successSoft,
+              StatusBadge(
+                label: receipt.status,
+                foreground: ok ? AppColors.success : AppColors.accentText,
+                background: ok ? AppColors.successSoft : AppColors.accentSoft,
               ),
             ],
           ),

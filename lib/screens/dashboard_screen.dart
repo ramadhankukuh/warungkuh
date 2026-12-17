@@ -13,7 +13,7 @@ import '../widgets/shell_widgets.dart';
 import 'account_page.dart';
 import 'catalog_page.dart';
 import 'login_screen.dart';
-import 'payment_screen.dart';
+import 'shipping_screen.dart';
 import 'tab_pages.dart';
 
 /// Dashboard konsumen: tab datar Katalog / Riwayat / Akun.
@@ -98,8 +98,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            PaymentScreen(cart: _cart, kasir: _profile?.nama ?? 'Konsumen'),
+        builder: (_) => ShippingScreen(
+          cart: _cart,
+          customerName: _profile?.nama ?? 'Konsumen',
+        ),
       ),
     );
     if (mounted) setState(() {});

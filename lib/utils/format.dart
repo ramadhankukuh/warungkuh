@@ -10,6 +10,9 @@ String rupiah(int value) {
   return '${negative ? '-' : ''}Rp $buf';
 }
 
+/// Angka ribuan tanpa mata uang: 10000 -> "10.000"
+String formatAngka(int value) => rupiah(value).replaceFirst('Rp ', '');
+
 String _two(int n) => n.toString().padLeft(2, '0');
 
 const List<String> _bulan = [
@@ -33,6 +36,10 @@ String formatDateTime(DateTime d) =>
 /// Format tanggal Indonesia: "17 Des 2026, 14:32"
 String formatTanggal(DateTime d) =>
     '${d.day} ${_bulan[d.month - 1]} ${d.year}, ${_two(d.hour)}:${_two(d.minute)}';
+
+/// Tanggal singkat: "17 Des 2026"
+String formatTanggalSingkat(DateTime d) =>
+    '${d.day} ${_bulan[d.month - 1]} ${d.year}';
 
 /// Nomor nota: WK-2026-0001
 String invoiceNumber(DateTime d, int seq) =>

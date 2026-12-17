@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-import '../config.dart';
 import 'product.dart';
 
 class CartLine {
@@ -11,7 +10,7 @@ class CartLine {
   int get total => product.price * qty;
 }
 
-/// Keranjang penjualan (Total Jual).
+/// Keranjang pesanan konsumen (tanpa PB1).
 class Cart extends ChangeNotifier {
   final Map<String, CartLine> _lines = {};
 
@@ -20,8 +19,7 @@ class Cart extends ChangeNotifier {
 
   int get itemCount => _lines.values.fold<int>(0, (s, l) => s + l.qty);
   int get subtotal => _lines.values.fold<int>(0, (s, l) => s + l.total);
-  int get tax => (subtotal * kTaxRate).round();
-  int get total => subtotal + tax;
+  int get total => subtotal;
 
   int qtyOf(Product p) => _lines[p.id]?.qty ?? 0;
 
@@ -53,7 +51,7 @@ class Cart extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Transaksi selesai: kurangi stok lalu kosongkan keranjang.
+  /// Pesanan selesai: kurangi stok lalu kosongkan keranjang.
   void checkout() {
     for (final l in _lines.values) {
       l.product.stock -= l.qty;
