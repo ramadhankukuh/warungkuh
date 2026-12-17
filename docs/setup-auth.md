@@ -22,7 +22,7 @@ Nilai client ID / app ID **tidak boleh dikarang** — ikuti langkah ini pakai ak
 1. Buka [developers.facebook.com](https://developers.facebook.com/) → **Create App** (tipe Consumer).
 2. Tambahkan produk **Facebook Login**.
 3. Settings → Basic: catat **App ID** dan **Client Token**.
-4. Isi **platform Android**: package name (= `applicationId`), class name (`com.example.warungkuh.MainActivity` — sesuaikan setelah rename), dan **Key Hashes**:
+4. Isi **platform Android**: package name (= `applicationId`), class name (`id.web.kuh.rasaloka.MainActivity`), dan **Key Hashes**:
    - Debug: `keytool -exportcert -alias androiddebugkey -keystore %USERPROFILE%\.android\debug.keystore | openssl sha1 -binary | openssl base64` (butuh OpenSSL terpasang).
 5. Isi `android/app/src/main/res/values/strings.xml` (ganti placeholder `0` / `GANTI_CLIENT_TOKEN`).
 6. Isi `FACEBOOK_APP_ID` + `FACEBOOK_APP_SECRET` di `backend/.dev.vars`.
@@ -31,7 +31,7 @@ Nilai client ID / app ID **tidak boleh dikarang** — ikuti langkah ini pakai ak
 
 ## Checklist cepat
 
-- [ ] `applicationId` sudah final (bukan `com.example.warungkuh`)
+- [x] `applicationId` sudah final: **`id.web.kuh.rasaloka`** (Fase 13; rebrand tampilan ke "RasaLoka" menyusul, ID ini tidak berubah lagi)
 - [ ] OAuth client Android (SHA-1 debug + release) dibuat
 - [ ] Web client ID terisi di `backend/.dev.vars` + `--dart-define=GOOGLE_SERVER_CLIENT_ID`
 - [ ] Facebook App ID + Client Token terisi di `strings.xml`

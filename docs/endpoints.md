@@ -1,0 +1,64 @@
+# Daftar Endpoint Backend (`backend/`)
+
+Cloudflare Workers + Hono. Semua JSON. Auth: header `Authorization: Bearer <JWT>` (HS256, 7 hari).
+Respons error: `{ "error": "pesan Indonesia" }` dengan status HTTP sesuai.
+Konstanta `ORIGIN_DESTINATION_ID` = ID RajaOngkir warung (Bandungrejo, Mranggen, Demak).
+
+## Auth (publik)
+
+| Method & path | Body | Fungsi |
+|---|---|---|
+| `POST /auth/register` | `{nama, username, password}` | Buat `user` (role konsumen) + baris `konsumen`. Password di-hash PBKDF2. |
+| `POST /auth/login` | `{username, password}` | Verifikasi hash → `{token, user}` |
+| `POST /auth/google` | `{idToken}` | Verifikasi JWKS Google (`aud`=GOOGLE_CLIENT_ID, `iss`, `exp`) → upsert `provider='google'` → `{token, user}` |
+| `POST /auth/facebook` | `{accessToken}` | Validasi `debug_token` + ambil `/me` → upsert `provider='facebook'` → `{token, user}` |
+
+## Profil (user)
+
+| Method & path | Fungsi |
+|---|---|
+| `GET /me` | Profil + data konsumen |
+| `PUT /me` | Update nama/username/password (menu Update User & Password) |
+
+## Produk (publik baca)
+
+| Method & path | Fungsi |
+|---|---|
+| `GET /products` | Daftar produk `aktif=1` (fallback offline app: `lib/data/products.dart`) |
+
+## Ongkir (user) — proxy RajaOngkir
+
+| Method & path | Body/Query | Fungsi |
+|---|---|---|
+| `GET /shipping/destinations?q=` | `?q=nama daerah` | Cari ID tujuan (cache backend untuk hemat kuota) |
+| `POST /shipping/cost` | `{destinationId, items:[{produkId, qty}], kurir?}` | Opsi kurir+layanan: kode, layanan, deskripsi, tarif, ETD. Fallback: `lib/data/shipping.dart` (label "perkiraan") |
+
+## Pesanan (user)
+
+| Method & path | Body | Fungsi |
+|---|---|---|
+| `POST /orders` | `{items:[{produkId, qty}], destinationId, kurir, layanan, alamat, metode}` | Server hitung ulang harga/stok/ongkir; tulis `jual`+`detailjual` satu transaksi; kurangi stok; metode `midtrans` → buat Snap → `{pesanan, redirectUrl}` |
+| `GET /orders` | — | History belanja user (terbaru dulu) |
+| `GET /orders/:id` | — | Detail + data nota |
+| `POST /orders/:id/proof` | multipart `file` | Upload bukti bayar: hanya gambar, ≤2 MB, hanya pemilik → status `menunggu_verifikasi`, simpan data URL di `jual.bukti_url` |
+
+## Pembayaran
+
+| Method & path | Fungsi |
+|---|---|
+| `POST /payments/midtrans/notify` | Webhook Midtrans (publik). Verifikasi signature SHA512(order_id+status_code+gross_amount+ServerKey). Idempoten. Map status: settlement/capture→`diproses`, pending→tetap, deny/cancel/failure→`dibatalkan`, expire→`kedaluwarsa`+restock |
+
+## Admin (role dicek di backend)
+
+| Method & path | Fungsi |
+|---|---|
+| `POST /admin/products` | Tambah produk |
+| `PUT /admin/products/:id` | Ubah produk |
+| `DELETE /admin/products/:id` | Hapus produk (soft delete `aktif=0`) |
+| `GET /admin/customers` | Daftar konsumen + agregat jumlah pesanan & total belanja |
+| `GET /admin/reports/global` | Semua `jual`+`detailjual` + total pendapatan (`diproses`/`selesai`) |
+| `GET /admin/reports/periodic?from=&to=` | Sama, filter rentang tanggal (`YYYY-MM-DD`) |
+
+## Konfigurasi (`backend/.dev.vars` / `wrangler secret put`)
+
+`TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `JWT_SECRET`, `GOOGLE_CLIENT_ID`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, `RAJAONGKIR_API_KEY`, `RAJAONGKIR_BASE_URL`, `ORIGIN_DESTINATION_ID`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION=false`, `ADMIN_SEED_PASSWORD`. Template: `backend/.dev.vars.example`.
