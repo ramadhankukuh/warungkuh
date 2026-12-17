@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../admin/admin_shell.dart';
 import '../services/auth_service.dart';
 import '../theme/theme.dart';
 import '../widgets/common.dart';
@@ -64,15 +65,19 @@ class _LoginScreenState extends State<LoginScreen> {
 
     final ok = await AuthService.login(user, pass);
     if (!mounted) return;
-    setState(() => _busy = false);
     if (!ok) {
+      setState(() => _busy = false);
       _toast('Username atau password salah');
       return;
     }
+    final admin = await AuthService.isAdmin();
+    if (!mounted) return;
+    setState(() => _busy = false);
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: AppDuration.normal,
-        pageBuilder: (_, __, ___) => const DashboardScreen(),
+        pageBuilder: (_, __, ___) =>
+            admin ? const AdminShell() : const DashboardScreen(),
         transitionsBuilder: (_, animation, __, child) =>
             FadeTransition(opacity: animation, child: child),
       ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../admin/admin_shell.dart';
 import '../services/auth_service.dart';
 import '../theme/theme.dart';
 import 'dashboard_screen.dart';
@@ -23,12 +24,14 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _boot() async {
     await Future<void>.delayed(const Duration(milliseconds: 2400));
     final logged = await AuthService.isLoggedIn();
+    final admin = logged && await AuthService.isAdmin();
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: AppDuration.sheet,
-        pageBuilder: (_, __, ___) =>
-            logged ? const DashboardScreen() : const LoginScreen(),
+        pageBuilder: (_, __, ___) => logged
+            ? (admin ? const AdminShell() : const DashboardScreen())
+            : const LoginScreen(),
         transitionsBuilder: (_, animation, __, child) =>
             FadeTransition(opacity: animation, child: child),
       ),

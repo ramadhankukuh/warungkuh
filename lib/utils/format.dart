@@ -41,6 +41,26 @@ String formatTanggal(DateTime d) =>
 String formatTanggalSingkat(DateTime d) =>
     '${d.day} ${_bulan[d.month - 1]} ${d.year}';
 
+/// Tanggal angka: "17/12/2026"
+String formatTanggalSlash(DateTime d) =>
+    '${_two(d.day)}/${_two(d.month)}/${d.year}';
+
+/// Hari/bulan: "17/12"
+String formatHariBulan(DateTime d) => '${_two(d.day)}/${_two(d.month)}';
+
+String bulanSingkat(DateTime d) => _bulan[d.month - 1];
+
+/// Angka rupiah ringkas untuk grafik: 1020000 -> "1,02 jt", 791000 -> "791 rb".
+String formatRupiahRingkas(int value) {
+  if (value >= 1000000) {
+    return '${(value / 1000000).toStringAsFixed(2).replaceAll('.', ',')} jt';
+  }
+  if (value >= 1000) {
+    return '${(value / 1000).round()} rb';
+  }
+  return '$value';
+}
+
 /// Nomor nota: WK-2026-0001
 String invoiceNumber(DateTime d, int seq) =>
     'WK-${d.year}-${seq.toString().padLeft(4, '0')}';
