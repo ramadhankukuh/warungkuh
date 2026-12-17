@@ -2,10 +2,9 @@
 
 import 'package:flutter/material.dart';
 
-import '../theme.dart';
+import '../theme/theme.dart';
 
-
-/// Foto profil kasir (logo WarungKuh).
+/// Foto profil (logo WarungKuh). Dipertahankan untuk sheet lama sampai Fase 3.
 class AvatarImage extends StatelessWidget {
   const AvatarImage({super.key, required this.size});
 
@@ -24,7 +23,7 @@ class AvatarImage extends StatelessWidget {
   }
 }
 
-/// Baris aksi: ikon bulat berwarna + judul + keterangan.
+/// Baris aksi lama (dipakai sheet pembayaran sampai Fase 3).
 class ActionRow extends StatelessWidget {
   const ActionRow({
     super.key,
@@ -46,7 +45,7 @@ class ActionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(10),
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.all(10),
@@ -64,14 +63,14 @@ class ActionRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(title,
-                      style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.black)),
-                  Text(subtitle,
-                      style: const TextStyle(
-                          fontSize: 11, color: AppColors.subtle)),
+                  Text(
+                    title,
+                    style: AppText.bodyStrong.copyWith(fontSize: 13),
+                  ),
+                  Text(
+                    subtitle,
+                    style: AppText.caption.copyWith(fontSize: 11),
+                  ),
                 ],
               ),
             ),
@@ -82,7 +81,7 @@ class ActionRow extends StatelessWidget {
   }
 }
 
-/// Tombol tutup bulat (X) pada sheet.
+/// Tombol tutup bulat pada sheet lama.
 class CloseCircleButton extends StatelessWidget {
   const CloseCircleButton({super.key, required this.onTap, this.size = 32});
 
@@ -91,17 +90,20 @@ class CloseCircleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: const Color(0xCCE5E5EA),
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: Icon(Icons.close,
-              size: size * 0.56, color: const Color(0xFF525252)),
+    return Semantics(
+      button: true,
+      label: 'Tutup',
+      child: Material(
+        color: AppColors.segmentBg,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: Icon(Icons.close, size: size * 0.56, color: AppColors.ink),
+          ),
         ),
       ),
     );
@@ -109,7 +111,7 @@ class CloseCircleButton extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Toast "pill" hitam di atas layar (seperti #ios-toast pada desain).
+// Toast ringkas di atas layar.
 // ---------------------------------------------------------------------------
 
 OverlayEntry? _toastEntry;
@@ -142,17 +144,19 @@ class _PillToast extends StatelessWidget {
     final top = MediaQuery.of(context).padding.top + 12;
     return Positioned(
       top: top,
-      left: 24,
-      right: 24,
+      left: 20,
+      right: 20,
       child: IgnorePointer(
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: 1),
-          duration: const Duration(milliseconds: 250),
+          duration: AppDuration.normal,
           curve: Curves.easeOut,
           builder: (context, v, child) => Opacity(
             opacity: v,
             child: Transform.translate(
-                offset: Offset(0, -18 * (1 - v)), child: child),
+              offset: Offset(0, -8 * (1 - v)),
+              child: child,
+            ),
           ),
           child: Center(
             child: Material(
@@ -160,22 +164,19 @@ class _PillToast extends StatelessWidget {
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 420),
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xE6000000),
-                  borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: const Color(0x33FFFFFF)),
-                  boxShadow: const [
-                    BoxShadow(
-                        color: Color(0x40000000),
-                        blurRadius: 18,
-                        offset: Offset(0, 8)),
-                  ],
+                  color: AppColors.ink,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.done, size: 18, color: Color(0xFFFBBF24)),
+                    const Icon(
+                      Icons.check_circle_outline,
+                      size: 18,
+                      color: AppColors.accentSoft,
+                    ),
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
@@ -183,9 +184,11 @@ class _PillToast extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
+                          fontFamily: AppText.family,
                           color: Colors.white,
                           fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
+                          height: 1.35,
                         ),
                       ),
                     ),
@@ -199,4 +202,3 @@ class _PillToast extends StatelessWidget {
     );
   }
 }
-

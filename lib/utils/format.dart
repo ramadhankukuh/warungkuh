@@ -12,12 +12,31 @@ String rupiah(int value) {
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
+const List<String> _bulan = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+];
+
 String formatDateTime(DateTime d) =>
     '${_two(d.day)}/${_two(d.month)}/${d.year} ${_two(d.hour)}:${_two(d.minute)}';
 
-/// Nomor nota: CK-2026-0001
-String invoiceNumber(DateTime d, int seq) =>
-    'CK-${d.year}-${seq.toString().padLeft(4, '0')}';
+/// Format tanggal Indonesia: "17 Des 2026, 14:32"
+String formatTanggal(DateTime d) =>
+    '${d.day} ${_bulan[d.month - 1]} ${d.year}, ${_two(d.hour)}:${_two(d.minute)}';
 
-/// "Rp28.500" (tanpa spasi, seperti tombol di desain katalog).
+/// Nomor nota: WK-2026-0001
+String invoiceNumber(DateTime d, int seq) =>
+    'WK-${d.year}-${seq.toString().padLeft(4, '0')}';
+
+/// "Rp28.500" (tanpa spasi).
 String rupiahTight(int value) => rupiah(value).replaceFirst('Rp ', 'Rp');
