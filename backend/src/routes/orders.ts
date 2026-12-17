@@ -208,6 +208,7 @@ orders.post('/', requireAuth, async (c) => {
             : []),
         ],
         String(nkk[0]?.nama ?? 'Konsumen'),
+        `${new URL(c.req.url).origin}/payments/midtrans/selesai`,
       );
       redirectUrl = snap.redirectUrl;
       await db.execute({

@@ -46,6 +46,7 @@ Konstanta `ORIGIN_DESTINATION_ID` = ID RajaOngkir warung (Bandungrejo, Mranggen,
 
 | Method & path | Fungsi |
 |---|---|
+| `GET /payments/midtrans/selesai` | Halaman HTML "kembali ke aplikasi" — dibuka browser setelah user selesai bayar di Snap (dikirim sebagai `callbacks.finish`). Status asli tetap dari webhook |
 | `POST /payments/midtrans/notify` | Webhook Midtrans (publik). Verifikasi signature SHA512(order_id+status_code+gross_amount+ServerKey). Idempoten. Map status: settlement/capture→`diproses`, pending→tetap, deny/cancel/failure→`dibatalkan`, expire→`kedaluwarsa`+restock |
 
 ## Admin (role dicek di backend)

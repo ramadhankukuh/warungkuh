@@ -59,6 +59,15 @@ class OrderRepository {
     return [for (final j in list) _dariJson(j)];
   }
 
+  /// Detail satu pesanan; dipakai nota untuk menyegarkan status setelah
+  /// kembali dari halaman pembayaran Midtrans.
+  Future<ReceiptData> detail(int orderId) async {
+    final token = await _tokens.read();
+    if (token == null) throw ApiException('Sesi berakhir, silakan login ulang');
+    final data = await _client.getJson('/orders/$orderId', token: token);
+    return _dariJson((data['pesanan'] as Map).cast<String, dynamic>());
+  }
+
   /// Unggah foto bukti pembayaran (maks 2 MB, gambar).
   Future<void> unggahBukti(int orderId, Uint8List bytes, String namaFile) async {
     final token = await _tokens.read();

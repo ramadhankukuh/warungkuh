@@ -49,6 +49,7 @@ export async function buatSnapTransaction(
   grossAmount: number,
   itemDetails: SnapItem[],
   customerName: string,
+  finishUrl: string,
 ): Promise<SnapHasil> {
   const basic = btoa(`${serverKey}:`);
   const res = await fetch(SNAP_BASE, {
@@ -62,6 +63,8 @@ export async function buatSnapTransaction(
       transaction_details: { order_id: orderId, gross_amount: grossAmount },
       item_details: itemDetails,
       customer_details: { first_name: customerName },
+      // Halaman "kembali ke aplikasi" setelah bayar (bukan example.com bawaan).
+      callbacks: { finish: finishUrl, unfinish: finishUrl, error: finishUrl },
     }),
   });
   if (!res.ok) throw new Error('snap-gagal');

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 
+import '../api/api_client.dart';
+import '../api/orders_repository.dart';
 import '../config.dart';
 import '../models/receipt.dart';
 import '../theme/theme.dart';
@@ -9,13 +11,53 @@ import '../utils/nota_pdf.dart';
 import '../widgets/common.dart';
 
 /// 08. Nota pesanan: konfirmasi pesanan diterima dan rincian nota.
-class NotaScreen extends StatelessWidget {
+/// Setelah bayar di browser Midtrans, status di sini menyegarkan sendiri
+/// saat aplikasi kembali aktif (webhook mengubah status di server).
+class NotaScreen extends StatefulWidget {
   const NotaScreen({super.key, required this.data, this.fresh = false});
-
-  final ReceiptData data;
 
   /// true bila baru selesai checkout (tampilkan banner sukses).
   final bool fresh;
+
+  final ReceiptData data;
+
+  @override
+  State<NotaScreen> createState() => _NotaScreenState();
+}
+
+class _NotaScreenState extends State<NotaScreen> {
+  late ReceiptData data = widget.data;
+
+  final OrderRepository _orders = OrderRepository();
+
+  late final AppLifecycleListener? _lifecycle = data.orderId == null
+      ? null
+      : AppLifecycleListener(onResume: _segarkanStatus);
+
+  @override
+  void initState() {
+    super.initState();
+    _segarkanStatus();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle?.dispose();
+    super.dispose();
+  }
+
+  // Webhook Midtrans mengubah status di server; tarik ulang saat app aktif lagi.
+  Future<void> _segarkanStatus() async {
+    final id = data.orderId;
+    if (id == null || !_orders.aktif) return;
+    try {
+      final baru = await _orders.detail(id);
+      if (!mounted || baru.status == data.status) return;
+      setState(() => data = baru);
+    } on ApiException {
+      // Offline: status terakhir tetap tampil.
+    }
+  }
 
   String get _subtitle {
     if (data.isWaiting) {
@@ -53,7 +95,7 @@ class NotaScreen extends StatelessWidget {
       backgroundColor: AppColors.paper,
       body: Column(
         children: [
-          if (!fresh)
+          if (!widget.fresh)
             SafeArea(
               bottom: false,
               child: SizedBox(
@@ -99,11 +141,16 @@ class NotaScreen extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
                 child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(16, fresh ? 28 : 12, 16, 24),
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    widget.fresh ? 28 : 12,
+                    16,
+                    24,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (fresh) ...[
+                      if (widget.fresh) ...[
                         Center(
                           child: Container(
                             width: 52,
@@ -147,7 +194,7 @@ class NotaScreen extends StatelessWidget {
                         padding: const EdgeInsets.all(16),
                         child: _NotaContent(data: data),
                       ),
-                      if (fresh) ...[
+                      if (widget.fresh) ...[
                         const SizedBox(height: 12),
                         Center(
                           child: Semantics(
