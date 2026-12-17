@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 
+import '../api/admin_repository.dart';
+import '../api/api_client.dart';
 import '../theme/theme.dart';
+import '../utils/ekspor_laporan.dart';
 import '../utils/format.dart';
 import '../widgets/common.dart';
 import 'admin_data.dart';
 import 'admin_widgets.dart';
 
 /// 14. Laporan penjualan global & periodik dengan grafik mingguan,
-/// tabel transaksi, dan tombol export Excel / PDF (simulasi).
+/// tabel transaksi, dan export Excel / PDF yang bisa dibuka.
 class AdminReportsPage extends StatefulWidget {
   const AdminReportsPage({super.key, this.initialMode = 'periodik'});
 
@@ -21,11 +25,34 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
   late String _mode = widget.initialMode;
   late DateTime _from = adminToday().subtract(const Duration(days: 16));
   late DateTime _to = adminToday();
+  bool _mengirim = false;
+
+  final AdminRepository _repo = AdminRepository();
+  List<AdminTransaction>? _tx;
+
+  @override
+  void initState() {
+    super.initState();
+    _muat();
+  }
+
+  Future<void> _muat() async {
+    if (!_repo.aktif) return;
+    try {
+      final hasil = await _repo.reports();
+      if (!mounted) return;
+      setState(() => _tx = hasil.transaksi);
+    } on ApiException {
+      // Offline -> contoh/riwayat lokal tetap tampil.
+    }
+  }
 
   bool get _isPeriodic => _mode == 'periodik';
 
+  List<AdminTransaction> get _semua => _tx ?? adminTransactions();
+
   List<AdminTransaction> get _filtered {
-    final all = adminTransactions();
+    final all = _semua;
     if (!_isPeriodic) return all;
     final start = DateTime(_from.year, _from.month, _from.day);
     final endExclusive = DateTime(_to.year, _to.month, _to.day)
@@ -67,8 +94,52 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
     setState(() => _to = picked);
   }
 
-  void _export(String format) {
-    showPillToast(context, 'Laporan $format disiapkan (simulasi).');
+  Future<void> _export(String format) async {
+    if (_mengirim) return;
+    final tx = _filtered;
+    try {
+      setState(() => _mengirim = true);
+      final rows = <List<String>>[
+        ['No. Nota', 'Tanggal', 'Konsumen', 'Metode', 'Status', 'Total'],
+        for (final t in tx)
+          [
+            t.invoice,
+            formatTanggal(t.time),
+            t.customer,
+            t.method,
+            t.status,
+            formatAngka(t.total),
+          ],
+      ];
+      final total = tx.fold<int>(0, (s, t) => s + t.total);
+      final periode = _isPeriodic
+          ? '${formatTanggalSlash(_from)} – ${formatTanggalSlash(_to)}'
+          : 'Semua transaksi';
+      if (format == 'Excel') {
+        await bagikanFile(
+          nama: 'laporan-warungkuh.xlsx',
+          bytes: excelBytes(rows),
+          mimeType:
+              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        );
+      } else {
+        final bytes = await buatPdfTabel(
+          judul: 'Laporan Penjualan WarungKuh',
+          subjudul: '$periode · ${tx.length} transaksi',
+          headers: rows.first,
+          rows: rows.sublist(1),
+          footnote: 'Total: ${rupiah(total)}',
+        );
+        await Printing.sharePdf(bytes: bytes, filename: 'laporan-warungkuh.pdf');
+      }
+      if (!mounted) return;
+      showPillToast(context, 'Laporan $format siap dibagikan.');
+    } catch (_) {
+      if (!mounted) return;
+      showPillToast(context, 'Gagal menyiapkan laporan $format.');
+    } finally {
+      if (mounted) setState(() => _mengirim = false);
+    }
   }
 
   @override

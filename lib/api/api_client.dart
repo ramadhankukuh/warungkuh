@@ -39,6 +39,9 @@ class ApiClient {
           {String? token}) =>
       _send('PUT', path, body: body, token: token);
 
+  Future<dynamic> deleteJson(String path, {String? token}) =>
+      _send('DELETE', path, token: token);
+
   /// Upload multipart satu file (mis. bukti pembayaran).
   Future<dynamic> postMultipart(
     String path, {

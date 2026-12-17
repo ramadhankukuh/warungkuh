@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../api/admin_repository.dart';
+import '../api/products_repository.dart';
 import '../data/products.dart';
 import '../models/product.dart';
 import '../models/receipt.dart';
@@ -47,10 +49,14 @@ class AdminTransaction {
   bool get isWaiting => status == 'Menunggu verifikasi';
 }
 
-/// Daftar produk yang bisa dikelola admin (memakai daftar katalog yang sama).
+/// Daftar produk yang bisa dikelola admin. Backend bila aktif, selain itu lokal.
 class AdminCatalog extends ChangeNotifier {
   AdminCatalog._();
   static final AdminCatalog instance = AdminCatalog._();
+
+  final AdminRepository _repo = AdminRepository();
+
+  bool get apiAktif => _repo.aktif;
 
   List<Product> get products => kProducts;
 
@@ -63,19 +69,46 @@ class AdminCatalog extends ChangeNotifier {
     return 'p${max + 1}';
   }
 
-  void add(Product product) {
+  ProductInput _input(Product p) => ProductInput(
+        nama: p.name,
+        subtitle: p.subtitle,
+        kategori: p.category,
+        harga: p.price,
+        stok: p.stock,
+        deskripsi: p.description,
+      );
+
+  Future<void> add(Product product) async {
+    if (_repo.aktif) {
+      await _repo.tambahProduk(_input(product), gambar: product.imageUrl);
+      await refreshProductsFromApi();
+      notifyListeners();
+      return;
+    }
     kProducts.add(product);
     notifyListeners();
   }
 
-  void update(String id, Product product) {
+  Future<void> update(String id, Product product) async {
+    if (_repo.aktif) {
+      await _repo.ubahProduk(id, _input(product));
+      await refreshProductsFromApi();
+      notifyListeners();
+      return;
+    }
     final i = kProducts.indexWhere((p) => p.id == id);
     if (i < 0) return;
     kProducts[i] = product;
     notifyListeners();
   }
 
-  void remove(String id) {
+  Future<void> remove(String id) async {
+    if (_repo.aktif) {
+      await _repo.hapusProduk(id);
+      await refreshProductsFromApi();
+      notifyListeners();
+      return;
+    }
     kProducts.removeWhere((p) => p.id == id);
     notifyListeners();
   }

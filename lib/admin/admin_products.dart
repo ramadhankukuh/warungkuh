@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../api/api_client.dart';
 import '../data/products.dart';
 import '../models/product.dart';
 import '../theme/theme.dart';
@@ -66,18 +67,25 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
     if (input == null || !mounted) return;
 
     final catalog = AdminCatalog.instance;
-    if (existing == null) {
-      final imageUrl = input.category == 'minuman'
-          ? 'assets/products/es_teh_jumbo.jpg'
-          : 'assets/products/lumpia_goreng.jpg';
-      catalog.add(input.toProduct(id: catalog.nextId(), imageUrl: imageUrl));
-      showPillToast(context, 'Produk ditambahkan.');
-    } else {
-      catalog.update(
-        existing.id,
-        input.toProduct(id: existing.id, imageUrl: existing.imageUrl),
-      );
-      showPillToast(context, 'Produk diperbarui.');
+    try {
+      if (existing == null) {
+        final imageUrl = input.category == 'minuman'
+            ? 'assets/products/es_teh_jumbo.jpg'
+            : 'assets/products/lumpia_goreng.jpg';
+        await catalog.add(input.toProduct(id: catalog.nextId(), imageUrl: imageUrl));
+        if (!mounted) return;
+        showPillToast(context, 'Produk ditambahkan.');
+      } else {
+        await catalog.update(
+          existing.id,
+          input.toProduct(id: existing.id, imageUrl: existing.imageUrl),
+        );
+        if (!mounted) return;
+        showPillToast(context, 'Produk diperbarui.');
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      showPillToast(context, e.message);
     }
   }
 
@@ -110,8 +118,14 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
       ),
     );
     if (yes != true || !mounted) return;
-    AdminCatalog.instance.remove(product.id);
-    showPillToast(context, 'Produk dihapus.');
+    try {
+      await AdminCatalog.instance.remove(product.id);
+      if (!mounted) return;
+      showPillToast(context, 'Produk dihapus.');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      showPillToast(context, e.message);
+    }
   }
 
   @override

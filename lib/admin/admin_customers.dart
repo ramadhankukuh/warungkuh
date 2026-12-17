@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../api/admin_repository.dart';
+import '../api/api_client.dart';
 import '../services/auth_service.dart';
 import '../theme/theme.dart';
 import '../utils/format.dart';
@@ -26,6 +28,18 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
   }
 
   Future<void> _loadAccounts() async {
+    // Backend: data konsumen nyata (jumlah pesanan + total belanja).
+    final repo = AdminRepository();
+    if (repo.aktif) {
+      try {
+        final customers = await repo.customers();
+        if (!mounted) return;
+        setState(() => _customers = customers);
+        return;
+      } on ApiException {
+        // Server gagal -> jatuh ke jalur lokal di bawah.
+      }
+    }
     try {
       final accounts = await AuthService.registeredAccounts();
       if (!mounted) return;

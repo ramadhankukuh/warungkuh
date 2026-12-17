@@ -1,10 +1,14 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 import 'package:warungkuh_pos/admin/admin_shell.dart';
 import 'package:warungkuh_pos/api/api_client.dart';
 import 'package:warungkuh_pos/api/auth_repository.dart';
@@ -14,12 +18,32 @@ import 'package:warungkuh_pos/theme/theme.dart';
 
 import 'helpers/secure_storage_mock.dart';
 
+/// Stub plugin agar export bisa diuji tanpa perangkat.
+class _TempDirMock extends PathProviderPlatform {
+  @override
+  Future<String?> getTemporaryPath() async => Directory.systemTemp.path;
+}
+
+class _ShareMock extends SharePlatform {
+  @override
+  Future<ShareResult> share(ShareParams params) async => ShareResult.unavailable;
+}
+
 void main() {
   const accountsJson =
       '[{"nama":"Rama","username":"rama","password":"password123","role":"konsumen"}]';
 
   setUp(() {
     mockSecureStorage();
+    PathProviderPlatform.instance = _TempDirMock();
+    SharePlatform.instance = _ShareMock();
+    TestWidgetsFlutterBinding.ensureInitialized();
+    // Printing.sharePdf: balas sukses tanpa perangkat.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('net.nfet.printing'),
+      (call) async => 1,
+    );
     SharedPreferences.setMockInitialValues({
       'accounts_v1': accountsJson,
     });
@@ -215,18 +239,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Dari'), findsOneWidget);
 
-    // Export simulasi.
+    // Export: toast muncul (isi file nyata di perangkat; di test plugin
+    // share tidak ada jadi toast gagal yang tampil).
     await tester.tap(find.text('Excel'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(
-      find.text('Laporan Excel disiapkan (simulasi).'),
+      find.textContaining(RegExp('laporan Excel', caseSensitive: false)),
       findsOneWidget,
     );
     await tester.pump(const Duration(seconds: 3));
     await tester.tap(find.text('PDF'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(
-      find.text('Laporan PDF disiapkan (simulasi).'),
+      find.textContaining(RegExp('laporan PDF', caseSensitive: false)),
       findsOneWidget,
     );
     await tester.pump(const Duration(seconds: 3));

@@ -26,7 +26,7 @@ Future<Uint8List> buatPdfNota(ReceiptData r) async {
       build: (context) => [
         pw.Text(
           kStoreName,
-          style: const pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
+          style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
         ),
         pw.Text(kStoreAddress, style: const pw.TextStyle(fontSize: 9)),
         pw.SizedBox(height: 8),
@@ -45,7 +45,7 @@ Future<Uint8List> buatPdfNota(ReceiptData r) async {
             for (final l in r.lines)
               [l.name, '${l.qty}', rupiah(l.price), rupiah(l.total)],
           ],
-          headerStyle: const pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+          headerStyle: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
           cellStyle: const pw.TextStyle(fontSize: 9),
         ),
         pw.SizedBox(height: 8),
@@ -65,7 +65,7 @@ Future<Uint8List> buatPdfNota(ReceiptData r) async {
         pw.Text('Metode: ${r.method}', style: const pw.TextStyle(fontSize: 10)),
         pw.Text(
           'Status: ${r.status}',
-          style: const pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+          style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
         ),
       ],
     ),

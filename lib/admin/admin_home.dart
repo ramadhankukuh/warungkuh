@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../api/admin_repository.dart';
+import '../api/api_client.dart';
 import '../data/products.dart';
 import '../theme/theme.dart';
 import '../utils/format.dart';
@@ -7,7 +9,8 @@ import 'admin_data.dart';
 import 'admin_widgets.dart';
 
 /// 11. Beranda admin: ringkasan hari ini, perlu tindakan, dan menu kelola.
-class AdminHomePage extends StatelessWidget {
+/// Data dari backend bila aktif, selain itu contoh/riwayat lokal.
+class AdminHomePage extends StatefulWidget {
   const AdminHomePage({
     super.key,
     required this.onOpenProducts,
@@ -22,9 +25,45 @@ class AdminHomePage extends StatelessWidget {
   final VoidCallback onLogout;
 
   @override
+  State<AdminHomePage> createState() => _AdminHomePageState();
+}
+
+class _AdminHomePageState extends State<AdminHomePage> {
+  final AdminRepository _repo = AdminRepository();
+  List<AdminTransaction>? _tx;
+  List<AdminCustomer>? _customers;
+
+  @override
+  void initState() {
+    super.initState();
+    _muat();
+  }
+
+  Future<void> _muat() async {
+    if (!_repo.aktif) return;
+    try {
+      final hasil = await Future.wait([
+        _repo.reports(),
+        _repo.customers(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _tx = (hasil[0] as ({List<AdminTransaction> transaksi, int pendapatan}))
+            .transaksi;
+        _customers = hasil[1] as List<AdminCustomer>;
+      });
+    } on ApiException {
+      // Offline/fallback contoh tetap tampil.
+    }
+  }
+
+  List<AdminTransaction> get _semuaTx => _tx ?? adminTransactions();
+  int get _jumlahKonsumen => _customers?.length ?? kSampleCustomers.length;
+
+  @override
   Widget build(BuildContext context) {
     final today = adminToday();
-    final transactions = adminTransactions();
+    final transactions = _semuaTx;
     final todayTx = transactions.where((t) {
       return t.time.year == today.year &&
           t.time.month == today.month &&
@@ -46,7 +85,7 @@ class AdminHomePage extends StatelessWidget {
                 trailing: AppIconButton(
                   icon: Icons.logout,
                   semanticLabel: 'Logout',
-                  onPressed: onLogout,
+                  onPressed: widget.onLogout,
                 ),
               ),
               const SizedBox(height: 16),
@@ -84,7 +123,7 @@ class AdminHomePage extends StatelessWidget {
                         Expanded(
                           child: _StatCard(
                             label: 'Konsumen',
-                            value: '${kSampleCustomers.length}',
+                            value: '$_jumlahKonsumen',
                           ),
                         ),
                       ],
@@ -93,7 +132,7 @@ class AdminHomePage extends StatelessWidget {
                       const SizedBox(height: 12),
                       _PendingBanner(
                         count: pending,
-                        onPeriksa: () => onOpenReports('periodik'),
+                        onPeriksa: () => widget.onOpenReports('periodik'),
                       ),
                     ],
                     const SizedBox(height: 20),
@@ -113,25 +152,25 @@ class AdminHomePage extends StatelessWidget {
                             icon: Icons.inventory_2_outlined,
                             title: 'Kelola produk',
                             subtitle: 'Tambah, ubah, hapus menu',
-                            onTap: onOpenProducts,
+                            onTap: widget.onOpenProducts,
                           ),
                           _ManageRow(
                             icon: Icons.people_outline,
                             title: 'Kelola konsumen',
                             subtitle: 'Data pelanggan dan riwayatnya',
-                            onTap: onOpenCustomers,
+                            onTap: widget.onOpenCustomers,
                           ),
                           _ManageRow(
                             icon: Icons.bar_chart_outlined,
                             title: 'Laporan penjualan global',
                             subtitle: 'Semua transaksi · Excel / PDF',
-                            onTap: () => onOpenReports('global'),
+                            onTap: () => widget.onOpenReports('global'),
                           ),
                           _ManageRow(
                             icon: Icons.calendar_today_outlined,
                             title: 'Laporan penjualan periodik',
                             subtitle: 'Pilih rentang tanggal · Excel / PDF',
-                            onTap: () => onOpenReports('periodik'),
+                            onTap: () => widget.onOpenReports('periodik'),
                             showDivider: false,
                           ),
                         ],
