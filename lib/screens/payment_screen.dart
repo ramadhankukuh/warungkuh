@@ -136,7 +136,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(
+      fadeRoute<void>(
         builder: (_) => NotaScreen(data: receipt, fresh: true),
       ),
       (route) => route.isFirst,
@@ -176,6 +176,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                             Text(
                               'Total transaksi',
                               style: AppText.caption.copyWith(
+                                fontSize: 13,
                                 color: Colors.white.withValues(alpha: 0.8),
                                 fontWeight: FontWeight.w500,
                               ),
@@ -357,6 +358,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 width: double.infinity,
                 height: 160,
                 fit: BoxFit.cover,
+                cacheWidth: 900,
               ),
               Positioned(
                 top: 8,
@@ -365,9 +367,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   icon: Icons.close,
                   semanticLabel: 'Hapus foto bukti',
                   onPressed: _hapusBukti,
-                  size: 36,
+                  size: 44,
                   iconSize: 18,
-                  radius: 18,
+                  radius: 22,
                   background: AppColors.surface,
                   borderColor: AppColors.surface,
                 ),
@@ -474,6 +476,8 @@ class _MethodRow extends StatelessWidget {
       button: true,
       selected: selected,
       label: title,
+      excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: selected ? AppColors.accentSoft : AppColors.surface,
         shape: RoundedRectangleBorder(
@@ -495,18 +499,26 @@ class _MethodRow extends StatelessWidget {
                   _RadioDot(selected: selected),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      title,
-                      style: AppText.bodyStrong.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 2,
+                      children: [
+                        Text(
+                          title,
+                          style: AppText.bodyStrong.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (trailing != null)
+                          Text(
+                            trailing!,
+                            style: AppText.caption.copyWith(fontSize: 12),
+                          ),
+                      ],
                     ),
                   ),
-                  if (trailing != null)
-                    Text(
-                      trailing!,
-                      style: AppText.caption.copyWith(fontSize: 12),
-                    ),
                 ],
               ),
             ),
@@ -551,6 +563,8 @@ class _MethodTransfer extends StatelessWidget {
               button: true,
               selected: selected,
               label: 'Transfer bank',
+              excludeSemantics: true,
+              onTap: onTap,
               child: InkWell(
                 onTap: onTap,
                 child: ConstrainedBox(
@@ -644,6 +658,8 @@ class _SmallButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
+      excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: AppColors.surface,
         shape: RoundedRectangleBorder(

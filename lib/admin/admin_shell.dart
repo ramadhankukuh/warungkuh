@@ -44,6 +44,7 @@ class _AdminShellState extends State<AdminShell> {
   Future<void> _logout() async {
     final yes = await showDialog<bool>(
       context: context,
+      animationStyle: kDialogAnimationStyle,
       builder: (ctx) => AlertDialog(
         title: const Text('Keluar?'),
         content: const Text('Anda akan keluar dari akun admin.'),
@@ -72,7 +73,7 @@ class _AdminShellState extends State<AdminShell> {
     await AuthService.logout();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+      fadeRoute<void>(builder: (_) => const LoginScreen()),
       (route) => false,
     );
   }

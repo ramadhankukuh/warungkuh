@@ -46,6 +46,7 @@ class _ShippingScreenState extends State<ShippingScreen> {
       backgroundColor: AppColors.paper,
       barrierColor: AppColors.scrim,
       isScrollControlled: true,
+      sheetAnimationStyle: kSheetAnimationStyle,
       constraints: const BoxConstraints(maxWidth: 448),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
@@ -140,7 +141,7 @@ class _ShippingScreenState extends State<ShippingScreen> {
       return;
     }
     Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+      fadeRoute<void>(
         builder: (_) => PaymentScreen(
           cart: widget.cart,
           customerName: widget.customerName,
@@ -187,6 +188,7 @@ class _ShippingScreenState extends State<ShippingScreen> {
                         textInputAction: TextInputAction.next,
                         textCapitalization: TextCapitalization.words,
                         autofillHints: const [AutofillHints.fullStreetAddress],
+                        showLabel: false,
                       ),
                       const SizedBox(height: 8),
                       _DestinationBox(
@@ -194,17 +196,21 @@ class _ShippingScreenState extends State<ShippingScreen> {
                         onTap: _pilihTujuan,
                       ),
                       const SizedBox(height: 4),
-                      Row(
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 4,
                         children: [
-                          Expanded(
-                            child: Text(
-                              '± ${_destination.jarakLabel} dari warung',
-                              style: AppText.caption,
-                            ),
+                          Text(
+                            '± ${_destination.jarakLabel} dari warung',
+                            style: AppText.caption,
                           ),
                           Semantics(
                             button: true,
                             label: 'Pilih di peta',
+                            excludeSemantics: true,
+                            onTap: _pilihDiPeta,
                             child: InkWell(
                               borderRadius: BorderRadius.circular(8),
                               onTap: _pilihDiPeta,
@@ -215,24 +221,27 @@ class _ShippingScreenState extends State<ShippingScreen> {
                                     horizontal: 4,
                                     vertical: 8,
                                   ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(
-                                        Icons.location_on_outlined,
-                                        size: 16,
-                                        color: AppColors.accent,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        'Pilih di peta',
-                                        style: AppText.captionStrong.copyWith(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.location_on_outlined,
+                                          size: 16,
                                           color: AppColors.accent,
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          'Pilih di peta',
+                                          style: AppText.captionStrong.copyWith(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.accent,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -327,6 +336,8 @@ class _OrderCard extends StatelessWidget {
                         ),
                         Text(
                           '${lines[i].qty} × ${rupiah(lines[i].product.price)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: AppText.caption,
                         ),
                       ],
@@ -360,6 +371,8 @@ class _DestinationBox extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Pilih tujuan, saat ini $label',
+      excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: AppColors.surface,
         shape: RoundedRectangleBorder(
@@ -422,6 +435,8 @@ class _DestinationTile extends StatelessWidget {
       selected: selected,
       label:
           '${destination.label}, ± ${destination.jarakLabel} dari warung, $tambahan',
+      excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -490,6 +505,8 @@ class _PackageOption extends StatelessWidget {
       selected: selected,
       label: '${paket.label}, ${paket.eta}, ongkir '
           '${paket.isPickup || ongkir == 0 ? 'gratis' : rupiah(ongkir)}',
+      excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: selected ? AppColors.accentSoft : AppColors.surface,
         shape: RoundedRectangleBorder(
@@ -542,10 +559,16 @@ class _PackageOption extends StatelessWidget {
                   if (paket.isPickup || ongkir == 0)
                     Text(
                       'Gratis',
-                      style: AppText.price.copyWith(fontWeight: FontWeight.w800),
+                      style: AppText.price.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
                     )
                   else
-                    PriceText(ongkir),
+                    PriceText(
+                      ongkir,
+                      style: AppText.price.copyWith(fontSize: 14),
+                    ),
                 ],
               ),
             ),

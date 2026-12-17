@@ -41,7 +41,7 @@ class ProductDetailSheet extends StatelessWidget {
     final specs = _specs();
 
     return FractionallySizedBox(
-      heightFactor: 0.84,
+      heightFactor: 0.78,
       child: Container(
         clipBehavior: Clip.antiAlias,
         decoration: const BoxDecoration(
@@ -49,6 +49,13 @@ class ProductDetailSheet extends StatelessWidget {
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(AppRadius.sheet),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x33231A14),
+              blurRadius: 32,
+              offset: Offset(0, -8),
+            ),
+          ],
         ),
         child: Column(
           children: [
@@ -61,6 +68,7 @@ class ProductDetailSheet extends StatelessWidget {
                     url: product.imageUrl,
                     fit: BoxFit.cover,
                     cacheWidth: 800,
+                    alignment: const Alignment(0, -0.2),
                   ),
                   Positioned(
                     top: 8,
@@ -101,11 +109,17 @@ class ProductDetailSheet extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Container(
-                          height: 26,
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          constraints: const BoxConstraints(minHeight: 26),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 3,
+                          ),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: AppColors.accentSoft,
@@ -121,14 +135,9 @@ class ProductDetailSheet extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            'Sisa $remaining $unit',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.captionStrong,
-                          ),
+                        Text(
+                          'Sisa $remaining $unit',
+                          style: AppText.captionStrong,
                         ),
                       ],
                     ),
@@ -181,7 +190,7 @@ class ProductDetailSheet extends StatelessWidget {
                 color: AppColors.paper,
                 border: Border(top: BorderSide(color: AppColors.line)),
               ),
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
               child: SafeArea(
                 top: false,
                 child: Row(

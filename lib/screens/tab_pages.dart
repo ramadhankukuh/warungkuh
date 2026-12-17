@@ -44,7 +44,7 @@ class _HistoryPageState extends State<HistoryPage> {
               ),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
                 child: Row(
                   children: [
                     AppChip(
@@ -131,13 +131,13 @@ class _HistoryCard extends StatelessWidget {
     return AppCard(
       padding: const EdgeInsets.all(14),
       onTap: () => Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(builder: (_) => NotaScreen(data: receipt)),
+        fadeRoute<void>(builder: (_) => NotaScreen(data: receipt)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
                 child: Text(

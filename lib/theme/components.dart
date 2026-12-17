@@ -44,7 +44,14 @@ class AppCard extends StatelessWidget {
       ),
     );
     if (semanticLabel == null) return decorated;
-    return Semantics(button: onTap != null, label: semanticLabel, child: decorated);
+    return Semantics(
+      container: true,
+      button: onTap != null,
+      label: semanticLabel,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: decorated,
+    );
   }
 }
 
@@ -60,6 +67,9 @@ class AppButton extends StatelessWidget {
     this.height = 52,
     this.expand = true,
     this.loading = false,
+    this.fontSize = 15,
+    this.iconSpacing = 8,
+    this.radius = AppRadius.button,
   });
 
   final String label;
@@ -69,6 +79,9 @@ class AppButton extends StatelessWidget {
   final double height;
   final bool expand;
   final bool loading;
+  final double fontSize;
+  final double iconSpacing;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
@@ -109,7 +122,7 @@ class AppButton extends StatelessWidget {
           )
         else if (icon != null) ...[
           Icon(icon, size: 18, color: foreground),
-          const SizedBox(width: 8),
+          SizedBox(width: iconSpacing),
         ],
         if (loading) const SizedBox(width: 10),
         Flexible(
@@ -120,7 +133,7 @@ class AppButton extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: AppText.family,
-              fontSize: 15,
+              fontSize: fontSize,
               fontWeight: FontWeight.w700,
               color: foreground,
             ),
@@ -133,6 +146,8 @@ class AppButton extends StatelessWidget {
       button: true,
       enabled: enabled,
       label: label,
+      excludeSemantics: true,
+      onTap: enabled ? onPressed : null,
       child: Opacity(
         opacity: enabled ? 1 : 0.5,
         child: SizedBox(
@@ -140,13 +155,13 @@ class AppButton extends StatelessWidget {
           width: expand ? double.infinity : null,
           child: Material(
             color: background,
-            borderRadius: BorderRadius.circular(AppRadius.button),
+            borderRadius: BorderRadius.circular(radius),
             child: InkWell(
-              borderRadius: BorderRadius.circular(AppRadius.button),
+              borderRadius: BorderRadius.circular(radius),
               onTap: enabled ? onPressed : null,
               child: Container(
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(AppRadius.button),
+                  borderRadius: BorderRadius.circular(radius),
                   border: Border.all(color: borderColor),
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -191,9 +206,13 @@ class AppIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
+      enabled: onPressed != null,
       label: semanticLabel,
+      excludeSemantics: true,
+      onTap: onPressed,
       child: Tooltip(
         message: semanticLabel,
+        excludeFromSemantics: true,
         child: SizedBox(
           width: size,
           height: size,
@@ -236,6 +255,8 @@ class AppChip extends StatelessWidget {
       button: true,
       selected: selected,
       label: label,
+      excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -296,6 +317,7 @@ class AppField extends StatelessWidget {
     this.focusNode,
     this.autofillHints,
     this.textCapitalization = TextCapitalization.none,
+    this.showLabel = true,
   });
 
   final String label;
@@ -316,53 +338,56 @@ class AppField extends StatelessWidget {
   final FocusNode? focusNode;
   final Iterable<String>? autofillHints;
   final TextCapitalization textCapitalization;
+  final bool showLabel;
 
   @override
   Widget build(BuildContext context) {
+    final field = TextFormField(
+      controller: controller,
+      focusNode: focusNode,
+      obscureText: obscureText,
+      validator: validator,
+      keyboardType: maxLines > 1 ? TextInputType.multiline : keyboardType,
+      textInputAction: textInputAction,
+      onChanged: onChanged,
+      onFieldSubmitted: onFieldSubmitted,
+      autocorrect: autocorrect,
+      enabled: enabled,
+      maxLines: maxLines,
+      autofillHints: autofillHints,
+      textCapitalization: textCapitalization,
+      cursorColor: AppColors.accent,
+      style: const TextStyle(
+        fontFamily: AppText.family,
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        height: 1.35,
+        color: AppColors.ink,
+      ),
+      decoration: InputDecoration(
+        hintText: hint,
+        helperText: helperText,
+        helperStyle: AppText.caption,
+        errorText: errorText,
+        suffixIcon: suffix,
+        suffixIconConstraints: const BoxConstraints(
+          minWidth: 44,
+          minHeight: 44,
+        ),
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: maxLines > 1 ? 12 : 14,
+        ),
+      ),
+    );
+    if (!showLabel) return Semantics(label: label, child: field);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(label, style: AppText.label),
         const SizedBox(height: 6),
-        TextFormField(
-          controller: controller,
-          focusNode: focusNode,
-          obscureText: obscureText,
-          validator: validator,
-          keyboardType: maxLines > 1 ? TextInputType.multiline : keyboardType,
-          textInputAction: textInputAction,
-          onChanged: onChanged,
-          onFieldSubmitted: onFieldSubmitted,
-          autocorrect: autocorrect,
-          enabled: enabled,
-          maxLines: maxLines,
-          autofillHints: autofillHints,
-          textCapitalization: textCapitalization,
-          cursorColor: AppColors.accent,
-          style: const TextStyle(
-            fontFamily: AppText.family,
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            height: 1.35,
-            color: AppColors.ink,
-          ),
-          decoration: InputDecoration(
-            hintText: hint,
-            helperText: helperText,
-            helperStyle: AppText.caption,
-            errorText: errorText,
-            suffixIcon: suffix,
-            suffixIconConstraints: const BoxConstraints(
-              minWidth: 44,
-              minHeight: 44,
-            ),
-            contentPadding: EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: maxLines > 1 ? 12 : 14,
-            ),
-          ),
-        ),
+        field,
       ],
     );
   }
@@ -406,6 +431,8 @@ class AppBottomNav extends StatelessWidget {
                     button: true,
                     selected: i == index,
                     label: items[i].label,
+                    excludeSemantics: true,
+                    onTap: () => onChanged(i),
                     child: InkWell(
                       onTap: () => onChanged(i),
                       child: Column(
@@ -467,6 +494,8 @@ class TotalBar extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Total $itemCount item, ${rupiah(total)}, $label',
+      excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: AppColors.accent,
         borderRadius: BorderRadius.circular(AppRadius.card),
@@ -624,7 +653,11 @@ class SectionLabel extends StatelessWidget {
 
 /// Garis putus-putus untuk nota.
 class DashedLine extends StatelessWidget {
-  const DashedLine({super.key, this.vertical = 10, this.color = AppColors.line});
+  const DashedLine({
+    super.key,
+    this.vertical = 12,
+    this.color = AppColors.dashed,
+  });
 
   final double vertical;
   final Color color;
@@ -640,7 +673,7 @@ class DashedLine extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: List.generate(
               count < 1 ? 1 : count,
-              (_) => Container(width: 4, height: 1, color: color),
+              (_) => Container(width: 4, height: 1.5, color: color),
             ),
           );
         },

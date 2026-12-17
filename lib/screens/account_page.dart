@@ -80,6 +80,7 @@ class _AccountPageState extends State<AccountPage> {
   Future<void> _logout() async {
     final yes = await showDialog<bool>(
       context: context,
+      animationStyle: kDialogAnimationStyle,
       builder: (ctx) => AlertDialog(
         title: const Text('Keluar?'),
         content: const Text('Anda akan keluar dari akun ini.'),
@@ -108,7 +109,7 @@ class _AccountPageState extends State<AccountPage> {
     await AuthService.logout();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+      fadeRoute<void>(builder: (_) => const LoginScreen()),
       (route) => false,
     );
   }
@@ -288,6 +289,8 @@ class _AccountPageState extends State<AccountPage> {
               Semantics(
                 button: true,
                 label: 'Logout',
+                excludeSemantics: true,
+                onTap: _logout,
                 child: Material(
                   color: Colors.transparent,
                   child: InkWell(

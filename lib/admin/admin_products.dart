@@ -42,6 +42,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
       isScrollControlled: true,
       backgroundColor: AppColors.paper,
       barrierColor: AppColors.scrim,
+      sheetAnimationStyle: kSheetAnimationStyle,
       constraints: const BoxConstraints(maxWidth: 448),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
@@ -83,6 +84,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
   Future<void> _confirmDelete(Product product) async {
     final yes = await showDialog<bool>(
       context: context,
+      animationStyle: kDialogAnimationStyle,
       builder: (ctx) => AlertDialog(
         title: const Text('Hapus produk?'),
         content: Text('${product.name} akan dihapus dari daftar menu.'),
@@ -128,14 +130,14 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                 children: [
                   AdminHeader(
                     title: 'Kelola produk',
-                    trailing: SizedBox(
-                      width: 112,
-                      child: AppButton(
-                        label: 'Tambah',
-                        icon: Icons.add,
-                        height: 44,
-                        onPressed: () => _openForm(),
-                      ),
+                    trailing: AppButton(
+                      label: 'Tambah',
+                      icon: Icons.add,
+                      height: 44,
+                      fontSize: 14,
+                      iconSpacing: 6,
+                      expand: false,
+                      onPressed: () => _openForm(),
                     ),
                   ),
                   Padding(

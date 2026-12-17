@@ -60,7 +60,7 @@ class NotaScreen extends StatelessWidget {
                           onPressed: () => Navigator.of(context).pop(),
                           icon: const Icon(
                             Icons.chevron_left,
-                            size: 26,
+                            size: 24,
                             color: AppColors.ink,
                           ),
                         ),
@@ -117,7 +117,7 @@ class NotaScreen extends StatelessWidget {
                         const SizedBox(height: 4),
                         Center(
                           child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 300),
+                            constraints: const BoxConstraints(maxWidth: 280),
                             child: Text(
                               _subtitle,
                               textAlign: TextAlign.center,
@@ -142,6 +142,8 @@ class NotaScreen extends StatelessWidget {
                           child: Semantics(
                             button: true,
                             label: 'Kembali ke katalog',
+                            excludeSemantics: true,
+                            onTap: () => Navigator.of(context).pop(),
                             child: Material(
                               color: Colors.transparent,
                               child: InkWell(
@@ -190,7 +192,7 @@ class NotaScreen extends StatelessWidget {
                     child: Row(
                       children: [
                         SizedBox(
-                          width: 144,
+                          width: 148,
                           child: AppButton(
                             label: 'Simpan PDF',
                             variant: AppButtonVariant.outline,
@@ -228,7 +230,7 @@ class _NotaContent extends StatelessWidget {
         fontFamily: AppText.family,
         fontSize: 13,
         fontWeight: FontWeight.w600,
-        height: 1.5,
+        height: 1.55,
         color: AppColors.ink,
       );
 
@@ -246,6 +248,7 @@ class _NotaContent extends StatelessWidget {
               width: 40,
               height: 40,
               fit: BoxFit.contain,
+              cacheWidth: 80,
               semanticLabel: 'Logo $kStoreName',
             ),
             const SizedBox(width: 12),
@@ -291,34 +294,31 @@ class _NotaContent extends StatelessWidget {
         ),
         const DashedLine(),
         for (final l in data.lines)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(text: l.name, style: _valueStyle),
-                        TextSpan(
-                          text: ' ${l.qty} ×',
-                          style: _valueStyle.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.mute,
-                          ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: l.name, style: _valueStyle),
+                      TextSpan(
+                        text: ' ${l.qty} ×',
+                        style: _valueStyle.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.mute,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  formatAngka(l.total),
-                  style: _valueStyle.copyWith(fontFeatures: AppText.tabular),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                formatAngka(l.total),
+                style: _valueStyle.copyWith(fontFeatures: AppText.tabular),
+              ),
+            ],
           ),
         const DashedLine(),
         _NotaRow(
@@ -344,13 +344,26 @@ class _NotaContent extends StatelessWidget {
             Expanded(
               child: Text(
                 'Total',
-                style: AppText.priceMedium.copyWith(fontWeight: FontWeight.w800),
+                style: AppText.priceMedium.copyWith(
+                  fontSize: 17,
+                  height: 1.5,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
             const SizedBox(width: 8),
-            PriceText(
-              data.total,
-              style: AppText.priceMedium.copyWith(fontSize: 17),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: PriceText(
+                  data.total,
+                  style: AppText.priceMedium.copyWith(
+                    fontSize: 17,
+                    height: 1.5,
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -383,29 +396,35 @@ class _NotaRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
+    final labelStyle = AppText.body.copyWith(
+      fontSize: 13,
+      fontWeight: FontWeight.w500,
+      height: 1.55,
+      color: AppColors.mute,
+    );
+    if (MediaQuery.textScalerOf(context).scale(13) > 17) {
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            flex: 4,
-            child: Text(
-              label,
-              style: AppText.body.copyWith(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: AppColors.mute,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 5,
-            child: Align(alignment: Alignment.topRight, child: child),
-          ),
+          Text(label, style: labelStyle),
+          Align(alignment: Alignment.centerLeft, child: child),
         ],
-      ),
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 4,
+          child: Text(label, style: labelStyle),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          flex: 5,
+          child: Align(alignment: Alignment.topRight, child: child),
+        ),
+      ],
     );
   }
 }

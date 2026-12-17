@@ -31,29 +31,7 @@ class AppColors {
   static const tableHeader = Color(0xFFF4EDE0);
   static const bodySoft = Color(0xFF3E3129);
   static const scrim = Color(0x73231A14);
-  static const placeholder = Color(0xFFB7A998);
-
-  // Alias sementara untuk layar lama (dihapus setelah semua layar di-redesign).
-  static const primary = accent;
-  static const primaryContainer = accent;
-  static const amberSoft = accentSoft;
-  static const bg = paper;
-  static const fill = segmentBg;
-  static const subtle = mute;
-  static const separator = line;
-  static const tertiary = inputBorder;
-  static const green = success;
-  static const greenLight = successSoft;
-  static const greenDark = success;
-  static const red = danger;
-  static const redLight = dangerSoft;
-  static const dark = ink;
-  static const neutral900 = ink;
-  static const neutral800 = ink;
-  static const neutral600 = mute;
-  static const neutral100 = segmentBg;
-  static const neutral50 = paper;
-  static const emerald = success;
+  static const dashed = Color(0xFFD9CDB9);
 }
 
 /// Skala radius: 12 input/tombol, 14 kartu, 18 chip, 20 sheet.

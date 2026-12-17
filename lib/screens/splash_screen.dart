@@ -27,13 +27,10 @@ class _SplashScreenState extends State<SplashScreen> {
     final admin = logged && await AuthService.isAdmin();
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      PageRouteBuilder<void>(
-        transitionDuration: AppDuration.sheet,
-        pageBuilder: (_, __, ___) => logged
+      fadeRoute<void>(
+        builder: (_) => logged
             ? (admin ? const AdminShell() : const DashboardScreen())
             : const LoginScreen(),
-        transitionsBuilder: (_, animation, __, child) =>
-            FadeTransition(opacity: animation, child: child),
       ),
     );
   }
@@ -57,6 +54,7 @@ class _SplashScreenState extends State<SplashScreen> {
                       width: 132,
                       height: 132,
                       fit: BoxFit.contain,
+                      cacheWidth: 264,
                       semanticLabel: 'Logo WarungKuh',
                     ),
                     const SizedBox(height: 28),

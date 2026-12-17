@@ -9,7 +9,8 @@ class AdminBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 22,
+      // ponytail: minHeight agar badge tumbuh mengikuti textScale, bukan height tetap.
+      constraints: const BoxConstraints(minHeight: 22),
       padding: const EdgeInsets.symmetric(horizontal: 8),
       alignment: Alignment.center,
       decoration: BoxDecoration(
@@ -48,7 +49,7 @@ class AdminHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Column(
@@ -60,7 +61,10 @@ class AdminHeader extends StatelessWidget {
                 Text(title, style: AppText.h1),
                 if (subtitle != null) ...[
                   const SizedBox(height: 2),
-                  Text(subtitle!, style: AppText.caption),
+                  Text(
+                    subtitle!,
+                    style: AppText.caption.copyWith(fontSize: 13),
+                  ),
                 ],
               ],
             ),

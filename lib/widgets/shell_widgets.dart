@@ -109,7 +109,7 @@ class CheckoutAppBar extends StatelessWidget {
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const Icon(
                         Icons.chevron_left,
-                        size: 26,
+                        size: 24,
                         color: AppColors.ink,
                       ),
                     ),
@@ -130,11 +130,16 @@ class CheckoutAppBar extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    'Langkah $step dari 2',
-                    style: AppText.captionStrong.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.mute,
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Langkah $step dari 2',
+                        style: AppText.captionStrong.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.mute,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -200,6 +205,8 @@ class _MenuItem extends StatelessWidget {
     return Semantics(
       button: true,
       label: subtitle == null ? title : '$title, $subtitle',
+      excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: Colors.transparent,
         child: InkWell(

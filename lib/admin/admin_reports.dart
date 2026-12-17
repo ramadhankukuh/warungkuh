@@ -323,26 +323,31 @@ class _SegmentTab extends StatelessWidget {
       selected: selected,
       label: label,
       child: Material(
-        color: selected ? AppColors.surface : Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(9),
-          side: selected
-              ? const BorderSide(color: AppColors.line)
-              : BorderSide.none,
-        ),
-        clipBehavior: Clip.antiAlias,
+        color: Colors.transparent,
         child: InkWell(
+          borderRadius: BorderRadius.circular(9),
           onTap: onTap,
           child: SizedBox(
-            height: 36,
+            height: 44,
             child: Center(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontFamily: AppText.family,
-                  fontSize: 13,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                  color: selected ? AppColors.ink : AppColors.mute,
+              child: Container(
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selected ? AppColors.surface : Colors.transparent,
+                  borderRadius: BorderRadius.circular(9),
+                  border: selected
+                      ? Border.all(color: AppColors.line)
+                      : null,
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: AppText.family,
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    color: selected ? AppColors.ink : AppColors.mute,
+                  ),
                 ),
               ),
             ),
@@ -545,7 +550,7 @@ class _ChartBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ratio = maxTotal <= 0 ? 0.0 : total / maxTotal;
-    final barHeight = total <= 0 ? 2.0 : (ratio * 46).clamp(6.0, 46.0);
+    final barHeight = total <= 0 ? 2.0 : (ratio * 50).clamp(6.0, 50.0);
     return Semantics(
       label: 'Penjualan ${rupiah(total)}',
       child: Column(
@@ -591,7 +596,7 @@ class _TableHeader extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.tableHeader,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
         border: Border(
           top: BorderSide(color: AppColors.line),
           left: BorderSide(color: AppColors.line),
@@ -600,7 +605,7 @@ class _TableHeader extends StatelessWidget {
         ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      height: 36,
+      height: 34,
       child: Row(
         children: [
           Expanded(flex: 46, child: Text('No. nota', style: style)),
@@ -651,7 +656,7 @@ class _TableRow extends StatelessWidget {
             bottom: BorderSide(color: AppColors.line),
           ),
           borderRadius: isLast
-              ? const BorderRadius.vertical(bottom: Radius.circular(12))
+              ? const BorderRadius.vertical(bottom: Radius.circular(14))
               : null,
         ),
         child: Row(

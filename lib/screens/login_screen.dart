@@ -74,12 +74,9 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     Navigator.of(context).pushReplacement(
-      PageRouteBuilder<void>(
-        transitionDuration: AppDuration.normal,
-        pageBuilder: (_, __, ___) =>
+      fadeRoute<void>(
+        builder: (_) =>
             admin ? const AdminShell() : const DashboardScreen(),
-        transitionsBuilder: (_, animation, __, child) =>
-            FadeTransition(opacity: animation, child: child),
       ),
     );
   }
@@ -101,206 +98,225 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       backgroundColor: AppColors.paper,
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 40, 24, 32),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Image.asset(
-                      'assets/logo.png',
-                      width: 56,
-                      height: 56,
-                      fit: BoxFit.contain,
-                      semanticLabel: 'Logo WarungKuh',
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    _isRegister ? 'Daftar ke WarungKuh' : 'Masuk ke WarungKuh',
-                    style: const TextStyle(
-                      fontFamily: AppText.family,
-                      fontSize: 28,
-                      height: 1.15,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.7,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _isRegister
-                        ? 'Buat akun untuk mulai memesan.'
-                        : 'Pesan es teh dan jajanan tanpa antre.',
-                    style: AppText.body.copyWith(color: AppColors.mute),
-                  ),
-                  const SizedBox(height: 28),
-                  _ModeSegment(
-                    isRegister: _isRegister,
-                    onChanged: _setMode,
-                  ),
-                  const SizedBox(height: 24),
-                  Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (_isRegister) ...[
-                          AppField(
-                            label: 'Nama lengkap',
-                            hint: 'Nama kamu',
-                            controller: _nama,
-                            textInputAction: TextInputAction.next,
-                            textCapitalization: TextCapitalization.words,
-                            autofillHints: const [AutofillHints.name],
-                            validator: (v) =>
-                                (v == null || v.trim().length < 3)
-                                    ? 'Nama lengkap minimal 3 karakter'
-                                    : null,
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-                        AppField(
-                          label: 'Username',
-                          hint: 'username',
-                          controller: _user,
-                          textInputAction: TextInputAction.next,
-                          autocorrect: false,
-                          autofillHints: const [AutofillHints.username],
-                          validator: (v) {
-                            final t = v?.trim() ?? '';
-                            if (_isRegister) {
-                              if (t.length < 3) {
-                                return 'Username minimal 3 karakter';
-                              }
-                              if (t.contains(' ')) {
-                                return 'Username tanpa spasi';
-                              }
-                            } else if (t.isEmpty) {
-                              return 'Username wajib diisi';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        AppField(
-                          label: 'Password',
-                          hint: 'Password',
-                          controller: _pass,
-                          obscureText: _obscure,
-                          textInputAction: TextInputAction.done,
-                          autocorrect: false,
-                          autofillHints: const [AutofillHints.password],
-                          onFieldSubmitted: (_) => _submit(),
-                          suffix: IconButton(
-                            tooltip: _obscure
-                                ? 'Tampilkan password'
-                                : 'Sembunyikan password',
-                            icon: Icon(
-                              _obscure
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
-                              size: 20,
-                              color: AppColors.mute,
-                            ),
-                            onPressed: () =>
-                                setState(() => _obscure = !_obscure),
-                          ),
-                          validator: (v) {
-                            final t = v ?? '';
-                            if (_isRegister) {
-                              if (t.length < 6) {
-                                return 'Password minimal 6 karakter';
-                              }
-                            } else if (t.isEmpty) {
-                              return 'Password wajib diisi';
-                            }
-                            return null;
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  AppButton(
-                    label: _isRegister ? 'Daftar' : 'Masuk',
-                    loading: _busy,
-                    onPressed: _submit,
-                  ),
-                  const SizedBox(height: 24),
-                  Row(
+        child: LayoutBuilder(
+          builder: (context, viewport) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 72, 24, 32),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: viewport.maxHeight - 72 - 32,
+                ),
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Expanded(child: Divider(height: 1)),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(
-                          'atau',
-                          style: AppText.captionStrong.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.mute,
-                          ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Image.asset(
+                          'assets/logo.png',
+                          width: 56,
+                          height: 56,
+                          fit: BoxFit.contain,
+                          cacheWidth: 112,
+                          semanticLabel: 'Logo WarungKuh',
                         ),
                       ),
-                      const Expanded(child: Divider(height: 1)),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  _SocialButton(
-                    badge: 'G',
-                    label: 'Lanjut dengan Google',
-                    onTap: () => _toast('Login Google belum tersedia'),
-                  ),
-                  const SizedBox(height: 12),
-                  _SocialButton(
-                    badge: 'f',
-                    label: 'Lanjut dengan Facebook',
-                    onTap: () => _toast('Login Facebook belum tersedia'),
-                  ),
-                  const SizedBox(height: 24),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
+                      const SizedBox(height: 20),
                       Text(
                         _isRegister
-                            ? 'Sudah punya akun? '
-                            : 'Belum punya akun? ',
+                            ? 'Daftar ke WarungKuh'
+                            : 'Masuk ke WarungKuh',
+                        style: const TextStyle(
+                          fontFamily: AppText.family,
+                          fontSize: 28,
+                          height: 1.15,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.7,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _isRegister
+                            ? 'Buat akun untuk mulai memesan.'
+                            : 'Pesan es teh dan jajanan tanpa antre.',
                         style: AppText.body.copyWith(color: AppColors.mute),
                       ),
-                      Semantics(
-                        button: true,
-                        label: _isRegister ? 'Masuk' : 'Daftar',
-                        child: InkWell(
-                          borderRadius:
-                              BorderRadius.circular(AppRadius.sm),
-                          onTap: _busy
-                              ? null
-                              : () => _setMode(!_isRegister),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 10,
+                      const SizedBox(height: 28),
+                      _ModeSegment(
+                        isRegister: _isRegister,
+                        onChanged: _setMode,
+                      ),
+                      const SizedBox(height: 24),
+                      Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (_isRegister) ...[
+                              AppField(
+                                label: 'Nama lengkap',
+                                hint: 'Nama kamu',
+                                controller: _nama,
+                                textInputAction: TextInputAction.next,
+                                textCapitalization: TextCapitalization.words,
+                                autofillHints: const [AutofillHints.name],
+                                validator: (v) =>
+                                    (v == null || v.trim().length < 3)
+                                        ? 'Nama lengkap minimal 3 karakter'
+                                        : null,
+                              ),
+                              const SizedBox(height: 16),
+                            ],
+                            AppField(
+                              label: 'Username',
+                              hint: 'username',
+                              controller: _user,
+                              textInputAction: TextInputAction.next,
+                              autocorrect: false,
+                              autofillHints: const [AutofillHints.username],
+                              validator: (v) {
+                                final t = v?.trim() ?? '';
+                                if (_isRegister) {
+                                  if (t.length < 3) {
+                                    return 'Username minimal 3 karakter';
+                                  }
+                                  if (t.contains(' ')) {
+                                    return 'Username tanpa spasi';
+                                  }
+                                } else if (t.isEmpty) {
+                                  return 'Username wajib diisi';
+                                }
+                                return null;
+                              },
                             ),
+                            const SizedBox(height: 16),
+                            AppField(
+                              label: 'Password',
+                              hint: 'Password',
+                              controller: _pass,
+                              obscureText: _obscure,
+                              textInputAction: TextInputAction.done,
+                              autocorrect: false,
+                              autofillHints: const [AutofillHints.password],
+                              onFieldSubmitted: (_) => _submit(),
+                              suffix: IconButton(
+                                tooltip: _obscure
+                                    ? 'Tampilkan password'
+                                    : 'Sembunyikan password',
+                                icon: Icon(
+                                  _obscure
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                  size: 20,
+                                  color: AppColors.mute,
+                                ),
+                                onPressed: () =>
+                                    setState(() => _obscure = !_obscure),
+                              ),
+                              validator: (v) {
+                                final t = v ?? '';
+                                if (_isRegister) {
+                                  if (t.length < 6) {
+                                    return 'Password minimal 6 karakter';
+                                  }
+                                } else if (t.isEmpty) {
+                                  return 'Password wajib diisi';
+                                }
+                                return null;
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      AppButton(
+                        label: _isRegister ? 'Daftar' : 'Masuk',
+                        loading: _busy,
+                        onPressed: _submit,
+                      ),
+                      const SizedBox(height: 24),
+                      Row(
+                        children: [
+                          const Expanded(child: Divider(height: 1)),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
                             child: Text(
-                              _isRegister ? 'Masuk' : 'Daftar',
-                              style: AppText.bodyStrong.copyWith(
-                                color: AppColors.accent,
-                                fontWeight: FontWeight.w700,
+                              'atau',
+                              style: AppText.captionStrong.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.mute,
                               ),
                             ),
                           ),
-                        ),
+                          const Expanded(child: Divider(height: 1)),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      _SocialButton(
+                        badge: 'G',
+                        label: 'Lanjut dengan Google',
+                        onTap: () => _toast('Login Google belum tersedia'),
+                      ),
+                      const SizedBox(height: 12),
+                      _SocialButton(
+                        badge: 'f',
+                        label: 'Lanjut dengan Facebook',
+                        onTap: () => _toast('Login Facebook belum tersedia'),
+                      ),
+                      const Spacer(),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            _isRegister
+                                ? 'Sudah punya akun? '
+                                : 'Belum punya akun? ',
+                            style: AppText.body.copyWith(
+                              color: AppColors.mute,
+                            ),
+                          ),
+                          Semantics(
+                            button: true,
+                            label: _isRegister ? 'Masuk' : 'Daftar',
+                            excludeSemantics: true,
+                            onTap: _busy
+                                ? null
+                                : () => _setMode(!_isRegister),
+                            child: InkWell(
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.sm),
+                              onTap: _busy
+                                  ? null
+                                  : () => _setMode(!_isRegister),
+                              child: ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(minHeight: 44),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 10,
+                                  ),
+                                  child: Text(
+                                    _isRegister ? 'Masuk' : 'Daftar',
+                                    style: AppText.bodyStrong.copyWith(
+                                      color: AppColors.accent,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
@@ -316,7 +332,8 @@ class _ModeSegment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(4),
+      height: 48,
+      padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         color: AppColors.segmentBg,
         borderRadius: BorderRadius.circular(AppRadius.input),
@@ -359,21 +376,35 @@ class _SegmentButton extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
+          borderRadius: BorderRadius.circular(9),
           onTap: onTap,
           child: SizedBox(
             height: 44,
             child: Center(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontFamily: AppText.family,
-                  fontSize: 14,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                  color: selected ? AppColors.ink : AppColors.mute,
+              child: Container(
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selected ? AppColors.surface : Colors.transparent,
+                  borderRadius: BorderRadius.circular(9),
+                  border: selected
+                      ? Border.all(color: AppColors.line)
+                      : null,
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: AppText.family,
+                    fontSize: 14,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    color: selected ? AppColors.ink : AppColors.mute,
+                  ),
                 ),
               ),
             ),
@@ -400,6 +431,8 @@ class _SocialButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
+      excludeSemantics: true,
+      onTap: onTap,
       child: SizedBox(
         height: 52,
         child: Material(
@@ -422,14 +455,17 @@ class _SocialButton extends StatelessWidget {
                     color: AppColors.segmentBg,
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Text(
-                    badge,
-                    style: const TextStyle(
-                      fontFamily: AppText.family,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      height: 1,
-                      color: AppColors.ink,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      badge,
+                      style: TextStyle(
+                        fontFamily: AppText.family,
+                        fontSize: badge == 'f' ? 14 : 13,
+                        fontWeight: FontWeight.w800,
+                        height: 1,
+                        color: AppColors.ink,
+                      ),
                     ),
                   ),
                 ),

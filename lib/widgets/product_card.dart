@@ -10,17 +10,20 @@ class ProductImage extends StatelessWidget {
     required this.url,
     this.fit = BoxFit.cover,
     this.cacheWidth,
+    this.alignment = Alignment.center,
   });
 
   final String url;
   final BoxFit fit;
   final int? cacheWidth;
+  final AlignmentGeometry alignment;
 
   @override
   Widget build(BuildContext context) {
     return Image.asset(
       url,
       fit: fit,
+      alignment: alignment,
       cacheWidth: cacheWidth,
       errorBuilder: (context, error, stack) => Container(
         color: AppColors.photoBg,
@@ -71,11 +74,24 @@ class ProductCard extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+                Semantics(
+                  button: true,
+                  label: soldOut
+                      ? 'Foto ${product.name}, stok habis'
+                      : 'Foto ${product.name}, ketuk untuk tambah',
+                  hint: soldOut ? null : 'Tahan untuk kurangi',
+                  excludeSemantics: true,
                   onTap: onAdd,
                   onLongPress: onRemove,
-                  child: ProductImage(url: product.imageUrl, cacheWidth: 400),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onAdd,
+                    onLongPress: onRemove,
+                    child: ProductImage(
+                      url: product.imageUrl,
+                      cacheWidth: 400,
+                    ),
+                  ),
                 ),
                 if (soldOut)
                   Positioned(
@@ -122,42 +138,62 @@ class ProductCard extends StatelessWidget {
                 else
                   Positioned(
                     left: 8,
-                    bottom: 8,
-                    child: Container(
-                      height: 36,
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(AppRadius.chip),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                    bottom: 4,
+                    child: SizedBox(
+                      width: 106,
+                      height: 44,
+                      child: Stack(
+                        alignment: Alignment.center,
                         children: [
-                          _StepperButton(
-                            icon: Icons.remove,
-                            color: AppColors.mute,
-                            semanticLabel: 'Kurangi ${product.name}',
-                            onTap: onRemove,
-                          ),
-                          SizedBox(
-                            width: 20,
-                            child: Text(
-                              '$qty',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontFamily: AppText.family,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.ink,
-                                fontFeatures: AppText.tabular,
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: 4,
+                            bottom: 4,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: AppColors.surface,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.chip),
                               ),
                             ),
                           ),
-                          _StepperButton(
-                            icon: Icons.add,
-                            color: AppColors.accent,
-                            semanticLabel: 'Tambah ${product.name}',
-                            onTap: onAdd,
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _StepperButton(
+                                icon: Icons.remove,
+                                color: AppColors.mute,
+                                semanticLabel: 'Kurangi ${product.name}',
+                                onTap: onRemove,
+                              ),
+                              SizedBox(
+                                width: 18,
+                                height: 44,
+                                child: Center(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      '$qty',
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontFamily: AppText.family,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.ink,
+                                        fontFeatures: AppText.tabular,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              _StepperButton(
+                                icon: Icons.add,
+                                color: AppColors.accent,
+                                semanticLabel: 'Tambah ${product.name}',
+                                onTap: onAdd,
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -167,42 +203,54 @@ class ProductCard extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 7),
         Semantics(
           button: true,
           label: 'Lihat deskripsi ${product.name}',
+          excludeSemantics: true,
+          onTap: onDetail,
           child: InkWell(
             borderRadius: BorderRadius.circular(6),
             onTap: onDetail,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    product.name,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          product.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.title,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      const Icon(
+                        Icons.chevron_right,
+                        size: 14,
+                        color: AppColors.mute,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    product.subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppText.title,
+                    style: AppText.caption,
                   ),
-                ),
-                const SizedBox(width: 2),
-                const Icon(
-                  Icons.chevron_right,
-                  size: 14,
-                  color: AppColors.mute,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 1),
-        Text(
-          product.subtitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppText.caption,
-        ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 2),
         PriceText(product.price),
       ],
     );
@@ -227,13 +275,15 @@ class _StepperButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: semanticLabel,
+      excludeSemantics: true,
+      onTap: onTap,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: SizedBox(
-          width: 34,
-          height: 34,
-          child: Icon(icon, size: 16, color: color),
+          width: 44,
+          height: 44,
+          child: Center(child: Icon(icon, size: 16, color: color)),
         ),
       ),
     );

@@ -80,6 +80,7 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
       isScrollControlled: true,
       backgroundColor: AppColors.paper,
       barrierColor: AppColors.scrim,
+      sheetAnimationStyle: kSheetAnimationStyle,
       constraints: const BoxConstraints(maxWidth: 448),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
@@ -361,7 +362,7 @@ class _CustomerRow extends StatelessWidget {
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 72),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
           decoration: showDivider
               ? const BoxDecoration(
                   border: Border(bottom: BorderSide(color: AppColors.line)),
@@ -391,12 +392,12 @@ class _CustomerRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 12),
               PriceText(
                 customer.totalSpend,
                 style: AppText.price.copyWith(fontSize: 13),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 12),
               const Icon(
                 Icons.chevron_right,
                 size: 18,

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../data/products.dart';
@@ -53,6 +55,11 @@ class _CatalogPageState extends State<CatalogPage> {
           p.categoryLabel.toLowerCase().contains(q);
       return okCategory && okQuery;
     }).toList();
+  }
+
+  void _clearSearch() {
+    _search.clear();
+    setState(() => _query = '');
   }
 
   Widget _header() {
@@ -114,6 +121,7 @@ class _CatalogPageState extends State<CatalogPage> {
                 style: AppText.body.copyWith(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
+                  height: 1.2,
                 ),
                 cursorColor: AppColors.accent,
                 decoration: const InputDecoration(
@@ -131,16 +139,21 @@ class _CatalogPageState extends State<CatalogPage> {
               Semantics(
                 button: true,
                 label: 'Hapus pencarian',
-                child: InkResponse(
-                  radius: 20,
-                  onTap: () {
-                    _search.clear();
-                    setState(() => _query = '');
-                  },
+                excludeSemantics: true,
+                onTap: _clearSearch,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(22),
+                  onTap: _clearSearch,
                   child: const SizedBox(
-                    width: 36,
-                    height: 36,
-                    child: Icon(Icons.cancel, size: 18, color: AppColors.mute),
+                    width: 44,
+                    height: 44,
+                    child: Center(
+                      child: Icon(
+                        Icons.cancel,
+                        size: 18,
+                        color: AppColors.mute,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -157,7 +170,7 @@ class _CatalogPageState extends State<CatalogPage> {
       ('camilan', 'Camilan'),
     ];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
@@ -189,6 +202,17 @@ class _CatalogPageState extends State<CatalogPage> {
           const gap = 12.0;
           final contentW = w > 900 ? 900.0 : w;
           final itemW = (contentW - pad * 2 - gap * (cols - 1)) / cols;
+          final scaler = MediaQuery.textScalerOf(context);
+          final textBlockH = math.max(
+            44.0,
+            scaler.scale(14) * 1.35 + 1 + scaler.scale(12) * 1.4,
+          );
+          final cardExtent = itemW +
+              7 +
+              textBlockH +
+              2 +
+              scaler.scale(15) * 1.3 +
+              4;
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 900),
@@ -211,13 +235,13 @@ class _CatalogPageState extends State<CatalogPage> {
                     )
                   else
                     SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                       sliver: SliverGrid(
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: cols,
                           mainAxisSpacing: 20,
                           crossAxisSpacing: gap,
-                          mainAxisExtent: itemW + 92,
+                          mainAxisExtent: cardExtent,
                         ),
                         delegate: SliverChildBuilderDelegate(
                           (context, i) {

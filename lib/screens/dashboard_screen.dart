@@ -79,6 +79,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: AppColors.scrim,
+      sheetAnimationStyle: kSheetAnimationStyle,
       constraints: const BoxConstraints(maxWidth: 448),
       builder: (_) => ProductDetailSheet(
         product: p,
@@ -97,7 +98,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return;
     }
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+      fadeRoute<void>(
         builder: (_) => ShippingScreen(
           cart: _cart,
           customerName: _profile?.nama ?? 'Konsumen',
@@ -119,7 +120,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           child: Align(
             alignment: Alignment.topRight,
             child: Padding(
-              padding: const EdgeInsets.only(top: 12, right: 16),
+              padding: const EdgeInsets.only(top: 70, right: 16),
               child: QuickMenu(
                 onSelect: (v) {
                   Navigator.of(ctx).pop();
@@ -177,6 +178,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<void> _logout() async {
     final yes = await showDialog<bool>(
       context: context,
+      animationStyle: kDialogAnimationStyle,
       builder: (ctx) => AlertDialog(
         title: const Text('Keluar?'),
         content: const Text('Anda akan keluar dari akun ini.'),
@@ -205,7 +207,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     await AuthService.logout();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+      fadeRoute<void>(builder: (_) => const LoginScreen()),
       (route) => false,
     );
   }
@@ -245,7 +247,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Expanded(child: _currentPage()),
           if (_tab == 0)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 640),

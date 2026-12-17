@@ -52,3 +52,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Dokumen desain lokal (tidak untuk di-commit)
+/PLAN_REDESAIN_UIUX.md
+/WarungKuh redesign.html

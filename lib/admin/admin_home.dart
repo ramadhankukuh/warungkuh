@@ -222,13 +222,13 @@ class _PendingBanner extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          SizedBox(
-            width: 88,
-            child: AppButton(
-              label: 'Periksa',
-              height: 40,
-              onPressed: onPeriksa,
-            ),
+          AppButton(
+            label: 'Periksa',
+            height: 44,
+            fontSize: 13,
+            radius: 10,
+            expand: false,
+            onPressed: onPeriksa,
           ),
         ],
       ),
