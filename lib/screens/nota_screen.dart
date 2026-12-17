@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 
 import '../config.dart';
 import '../models/receipt.dart';
 import '../theme/theme.dart';
 import '../utils/format.dart';
+import '../utils/nota_pdf.dart';
 import '../widgets/common.dart';
 
 /// 08. Nota pesanan: konfirmasi pesanan diterima dan rincian nota.
@@ -28,12 +30,21 @@ class NotaScreen extends StatelessWidget {
     return 'Pesananmu sedang diproses.';
   }
 
-  void _simpanPdf(BuildContext context) {
-    showPillToast(context, 'Nota PDF berhasil disiapkan (simulasi).');
+  Future<void> _simpanPdf(BuildContext context) async {
+    try {
+      final bytes = await buatPdfNota(data);
+      await Printing.sharePdf(bytes: bytes, filename: 'nota-${data.invoice}.pdf');
+    } catch (_) {
+      if (context.mounted) showPillToast(context, 'Gagal membuat PDF nota.');
+    }
   }
 
-  void _cetak(BuildContext context) {
-    showPillToast(context, 'Nota siap dicetak (simulasi).');
+  Future<void> _cetak(BuildContext context) async {
+    try {
+      await Printing.layoutPdf(onLayout: (_) => buatPdfNota(data));
+    } catch (_) {
+      if (context.mounted) showPillToast(context, 'Gagal membuka dialog cetak.');
+    }
   }
 
   @override

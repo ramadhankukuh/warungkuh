@@ -179,6 +179,10 @@ class _ShippingScreenState extends State<ShippingScreen> {
           paketEta: _paket.eta,
           tujuanLabel: _destLabel,
           address: alamat.isEmpty ? 'Ambil di warung, $kStoreAddress' : alamat,
+          destinationId: _destApi?.idApi,
+          paketLokalId: _destApi == null ? _paket.id : null,
+          kurir: _paket.kurir,
+          layanan: _paket.layanan,
         ),
       ),
     );

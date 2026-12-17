@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../api/api_client.dart';
+import '../api/orders_repository.dart';
 import '../models/cart.dart';
 import '../models/receipt.dart';
 import '../models/transaction_store.dart';
@@ -22,6 +24,10 @@ class PaymentScreen extends StatefulWidget {
     required this.paketEta,
     required this.tujuanLabel,
     required this.address,
+    this.destinationId,
+    this.paketLokalId,
+    this.kurir,
+    this.layanan,
   });
 
   final Cart cart;
@@ -34,6 +40,12 @@ class PaymentScreen extends StatefulWidget {
   final String tujuanLabel;
   final String address;
 
+  /// Terisi saat tarif resmi RajaOngkir dipakai; [paketLokalId] untuk tarif lokal.
+  final int? destinationId;
+  final String? paketLokalId;
+  final String? kurir;
+  final String? layanan;
+
   @override
   State<PaymentScreen> createState() => _PaymentScreenState();
 }
@@ -45,6 +57,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
   Uint8List? _proofBytes;
   String? _proofPath;
   String? _proofName;
+  bool _mengirim = false;
+
+  final OrderRepository _orders = OrderRepository();
 
   int get _ongkir => widget.ongkir;
   int get _total => widget.cart.subtotal + _ongkir;
@@ -100,7 +115,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     });
   }
 
-  void _konfirmasi() {
+  Future<void> _konfirmasi() async {
     if (widget.cart.isEmpty) {
       showPillToast(context, 'Keranjang masih kosong.');
       return;
@@ -109,7 +124,51 @@ class _PaymentScreenState extends State<PaymentScreen> {
       showPillToast(context, 'Unggah foto bukti pembayaran dulu.');
       return;
     }
+    if (_mengirim) return;
 
+    // Jalur server: pesanan dibuat di backend (harga/ongkir dihitung ulang server).
+    if (_orders.aktif) {
+      setState(() => _mengirim = true);
+      try {
+        final receipt = await _orders.buatPesanan(
+          cart: widget.cart,
+          tujuanLabel: widget.tujuanLabel,
+          alamat: widget.address,
+          metode: _method,
+          destinationId: widget.destinationId,
+          paketLokalId: widget.paketLokalId,
+          kurir: widget.kurir,
+          layanan: widget.layanan,
+        );
+        if (_needsProof && _proofBytes != null) {
+          try {
+            await _orders.unggahBukti(
+              receipt.orderId ?? 0,
+              _proofBytes!,
+              _proofName ?? 'bukti.jpg',
+            );
+          } on ApiException {
+            // Pesanan tetap dibuat; bukti bisa diunggah ulang dari riwayat.
+          }
+        }
+        widget.cart.checkout();
+        if (!mounted) return;
+        Navigator.of(context).pushAndRemoveUntil(
+          fadeRoute<void>(
+            builder: (_) => NotaScreen(data: receipt, fresh: true),
+          ),
+          (route) => route.isFirst,
+        );
+      } on ApiException catch (e) {
+        if (!mounted) return;
+        showPillToast(context, e.message);
+      } finally {
+        if (mounted) setState(() => _mengirim = false);
+      }
+      return;
+    }
+
+    // Jalur lokal (mode offline/demo tanpa server).
     final methodLabel = switch (_method) {
       'transfer' => 'Transfer BCA',
       'qris' => 'QRIS',
@@ -256,7 +315,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     constraints: const BoxConstraints(maxWidth: 640),
                     child: AppButton(
                       label: 'Konfirmasi pembayaran',
-                      onPressed: _konfirmasi,
+                      onPressed: _mengirim ? null : _konfirmasi,
                     ),
                   ),
                 ),

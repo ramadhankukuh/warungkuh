@@ -32,6 +32,8 @@ class OpsiPaket {
     required this.eta,
     required this.ongkir,
     this.isPickup = false,
+    this.kurir,
+    this.layanan,
   });
 
   final String id;
@@ -39,6 +41,10 @@ class OpsiPaket {
   final String eta;
   final int ongkir;
   final bool isPickup;
+
+  /// Terisi hanya untuk opsi dari API (kurir RajaOngkir).
+  final String? kurir;
+  final String? layanan;
 }
 
 /// Sumber data ongkir: backend (RajaOngkir). Fallback tabel lokal ada di screen.
@@ -92,6 +98,8 @@ class ShippingRepository {
               label: '${j['kurir']} · ${j['layanan']}',
               eta: 'ETD ${j['etd']}',
               ongkir: (j['tarif'] as num).toInt(),
+              kurir: (j['kurir'] ?? '') as String,
+              layanan: (j['layanan'] ?? '') as String,
             ))
         .toList();
   }

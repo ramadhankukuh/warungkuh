@@ -39,6 +39,9 @@ class ReceiptData {
   /// Lokasi/nama file bukti pembayaran (simulasi lokal; penyimpanan menyusul).
   final String proof;
 
+  /// ID pesanan di backend (null bila dibuat di mode lokal).
+  final int? orderId;
+
   const ReceiptData({
     required this.invoice,
     required this.time,
@@ -54,6 +57,7 @@ class ReceiptData {
     required this.method,
     required this.status,
     this.proof = '',
+    this.orderId,
   });
 
   bool get isCompleted => status == 'Selesai';

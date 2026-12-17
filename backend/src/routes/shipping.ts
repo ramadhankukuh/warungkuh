@@ -2,20 +2,13 @@ import { Hono } from 'hono';
 import { getDb } from '../db';
 import type { AppEnv } from '../lib/auth';
 import { requireAuth } from '../lib/auth';
-import { baseUrl, cariDestinasi, hitungOngkir } from '../lib/rajaongkir';
+import { envProxy, cariDestinasi, hitungOngkir } from '../lib/rajaongkir';
 
 const shipping = new Hono<AppEnv>();
 
-function envOngkir(c: { env: AppEnv['Bindings'] }) {
-  const apiKey = c.env.RAJAONGKIR_API_KEY;
-  const base = baseUrl(c.env);
-  const origin = Number(c.env.ORIGIN_DESTINATION_ID ?? '');
-  return { apiKey, base, origin };
-}
-
 // Cari tujuan pengiriman (proxy RajaOngkir, ada cache).
 shipping.get('/destinations', requireAuth, async (c) => {
-  const { apiKey, base } = envOngkir(c);
+  const { apiKey, base } = envProxy(c.env);
   if (!apiKey) return c.json({ error: 'Layanan ongkir belum dikonfigurasi di server' }, 500);
   const q = (c.req.query('q') ?? '').trim();
   if (q.length < 3) return c.json({ destinations: [] });
@@ -28,7 +21,7 @@ shipping.get('/destinations', requireAuth, async (c) => {
 
 // Hitung ongkir: berat dihitung server dari produk (jangan percaya klien).
 shipping.post('/cost', requireAuth, async (c) => {
-  const { apiKey, base, origin } = envOngkir(c);
+  const { apiKey, base, origin } = envProxy(c.env);
   if (!apiKey || !Number.isFinite(origin)) {
     return c.json({ error: 'Layanan ongkir belum dikonfigurasi di server' }, 500);
   }

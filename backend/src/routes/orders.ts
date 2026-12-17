@@ -1,0 +1,264 @@
+import { Hono } from 'hono';
+import { getDb } from '../db';
+import type { AppEnv } from '../lib/auth';
+import { requireAuth } from '../lib/auth';
+import { envProxy, hitungOngkir } from '../lib/rajaongkir';
+import { ongkirLokal } from '../lib/tarif-lokal';
+
+const orders = new Hono<AppEnv>();
+
+async function idKonsumen(db: ReturnType<typeof getDb>, userId: number): Promise<number | null> {
+  const { rows } = await db.execute({
+    sql: 'SELECT id FROM konsumen WHERE user_id = ?',
+    args: [userId],
+  });
+  return rows.length > 0 ? Number(rows[0].id) : null;
+}
+
+function bentukPesanan(
+  row: Record<string, unknown>,
+  lines: Array<Record<string, unknown>>,
+) {
+  return {
+    id: Number(row.id),
+    invoice: String(row.invoice),
+    tanggal: String(row.tanggal),
+    namaKonsumen: String(row.nama_konsumen ?? ''),
+    subtotal: Number(row.subtotal),
+    ongkir: Number(row.ongkir),
+    total: Number(row.total),
+    kurir: row.kurir == null ? null : String(row.kurir),
+    layanan: row.layanan == null ? null : String(row.layanan),
+    etd: row.etd == null ? null : String(row.etd),
+    tujuanLabel: row.tujuan_label == null ? null : String(row.tujuan_label),
+    alamat: row.alamat == null ? null : String(row.alamat),
+    metode: String(row.metode),
+    status: String(row.status),
+    buktiAda: row.bukti_url != null,
+    lines,
+  };
+}
+
+interface Detail {
+  id: string;
+  nama: string;
+  harga: number;
+  qty: number;
+  berat: number;
+}
+
+const SQL_JUAL =
+  'SELECT j.*, u.nama AS nama_konsumen FROM jual j ' +
+  'JOIN konsumen k ON k.id = j.konsumen_id ' +
+  'JOIN user u ON u.id = k.user_id';
+
+// Buat pesanan: harga, stok, dan ongkir selalu dihitung ulang di server.
+orders.post('/', requireAuth, async (c) => {
+  const body = await c.req.json<Record<string, unknown>>().catch(() => null);
+  const metode = String(body?.metode ?? '');
+  if (metode !== 'transfer' && metode !== 'cod') {
+    return c.json({ error: 'Metode pembayaran tidak didukung' }, 400);
+  }
+  const tujuanLabel = String(body?.tujuanLabel ?? '').trim().slice(0, 200);
+  const alamat = String(body?.alamat ?? '').trim().slice(0, 300);
+  if (!tujuanLabel) return c.json({ error: 'Tujuan pengiriman wajib dipilih' }, 400);
+  if (!alamat) return c.json({ error: 'Alamat pengiriman wajib diisi' }, 400);
+  const items = Array.isArray(body?.items) ? body.items : [];
+  if (items.length === 0) return c.json({ error: 'Pesanan masih kosong' }, 400);
+
+  const destinationId = Number(body?.destinationId ?? 0);
+  const paketTujuan = Number.isInteger(destinationId) && destinationId > 0 ? destinationId : null;
+  const kurir = body?.kurir ? String(body.kurir).slice(0, 20) : null;
+  const layanan = body?.layanan ? String(body.layanan).slice(0, 30) : null;
+  const paketLokalId = body?.paketLokalId ? String(body.paketLokalId).slice(0, 20) : null;
+
+  const db = getDb(c.env);
+  const konsumenId = await idKonsumen(db, c.get('user').sub);
+  if (konsumenId == null) return c.json({ error: 'Profil konsumen belum lengkap' }, 400);
+
+  // Harga & stok dibaca dari DB, bukan dari klien.
+  let subtotal = 0;
+  const detail: Detail[] = [];
+  for (const item of items) {
+    const it = item as Record<string, unknown>;
+    const produkId = String(it?.produkId ?? '');
+    const qty = Number(it?.qty ?? 0);
+    if (!produkId || !Number.isInteger(qty) || qty < 1 || qty > 99) {
+      return c.json({ error: 'Jumlah item tidak valid' }, 400);
+    }
+    const { rows } = await db.execute({
+      sql: 'SELECT nama, harga, stok, berat_gram FROM produk WHERE id = ? AND aktif = 1',
+      args: [produkId],
+    });
+    if (rows.length === 0) return c.json({ error: 'Produk tidak ditemukan' }, 404);
+    const p = rows[0];
+    if (Number(p.stok) < qty) return c.json({ error: `Stok ${p.nama} tidak cukup` }, 409);
+    const harga = Number(p.harga);
+    subtotal += harga * qty;
+    detail.push({
+      id: produkId,
+      nama: String(p.nama),
+      harga,
+      qty,
+      berat: Number(p.berat_gram),
+    });
+  }
+
+  // Ongkir: RajaOngkir bila tujuan API (kurir+layanan dipilih), selain itu tabel lokal.
+  let ongkir = 0;
+  let etd: string | null = null;
+  if (paketTujuan != null) {
+    const { apiKey, base, origin } = envProxy(c.env);
+    if (!apiKey || !Number.isFinite(origin)) {
+      return c.json({ error: 'Layanan ongkir belum dikonfigurasi di server' }, 500);
+    }
+    if (kurir != null && layanan != null) {
+      const berat = Math.max(1, detail.reduce((n, d) => n + d.berat * d.qty, 0));
+      try {
+        const opsi = await hitungOngkir(apiKey, base, origin, paketTujuan, berat);
+        const pilih = opsi.find((o) => o.kode === kurir && o.layanan === layanan);
+        if (!pilih) return c.json({ error: 'Paket pengiriman tidak tersedia' }, 400);
+        ongkir = pilih.tarif;
+        etd = pilih.etd || null;
+      } catch {
+        return c.json({ error: 'Tarif ongkir sedang tidak tersedia, coba lagi nanti' }, 502);
+      }
+    }
+    // kurir null = Ambil di warung, ongkir 0.
+  } else {
+    if (!paketLokalId) return c.json({ error: 'Paket pengiriman wajib dipilih' }, 400);
+    const lokal = ongkirLokal(paketLokalId, tujuanLabel);
+    if (lokal == null) return c.json({ error: 'Tujuan atau paket tidak dikenal' }, 400);
+    ongkir = lokal;
+  }
+
+  // ponytail: nomor invoice dari MAX(id)+1; dua order bersamaan bisa bentrok
+  // UNIQUE dan klien tinggal coba lagi. Upgrade: nomor urut per tanggal di tabel khusus.
+  const { rows: mx } = await db.execute({
+    sql: 'SELECT COALESCE(MAX(id), 0) + 1 AS n FROM jual',
+    args: [],
+  });
+  const invoice = `WK-${new Date().getFullYear()}-${String(Number(mx[0].n)).padStart(4, '0')}`;
+  const status = metode === 'cod' ? 'diproses' : 'menunggu_bayar';
+
+  const hasil = await db.batch(
+    [
+      {
+        sql: `INSERT INTO jual (invoice, konsumen_id, subtotal, ongkir, total, kurir, layanan,
+              etd, tujuan_id, tujuan_label, alamat, metode, status)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [
+          invoice,
+          konsumenId,
+          subtotal,
+          ongkir,
+          subtotal + ongkir,
+          kurir,
+          layanan,
+          etd,
+          paketTujuan,
+          tujuanLabel,
+          alamat,
+          metode,
+          status,
+        ],
+      },
+      ...detail.map((d) => ({
+        sql: `INSERT INTO detailjual (jual_id, produk_id, nama, harga, qty, total)
+              VALUES ((SELECT id FROM jual WHERE invoice = ?), ?, ?, ?, ?, ?)`,
+        args: [invoice, d.id, d.nama, d.harga, d.qty, d.harga * d.qty],
+      })),
+      ...detail.map((d) => ({
+        sql: 'UPDATE produk SET stok = stok - ? WHERE id = ? AND stok >= ?',
+        args: [d.qty, d.id, d.qty],
+      })),
+    ],
+    'write',
+  );
+  const jualId = Number(hasil[0].lastInsertRowid ?? 0);
+
+  const { rows: jr } = await db.execute({ sql: `${SQL_JUAL} WHERE j.id = ?`, args: [jualId] });
+  return c.json(
+    {
+      pesanan: bentukPesanan(
+        jr[0] as Record<string, unknown>,
+        detail.map((d) => ({ nama: d.nama, harga: d.harga, qty: d.qty, total: d.harga * d.qty })),
+      ),
+    },
+    201,
+  );
+});
+
+// Riwayat belanja user yang sedang login.
+orders.get('/', requireAuth, async (c) => {
+  const db = getDb(c.env);
+  const konsumenId = await idKonsumen(db, c.get('user').sub);
+  if (konsumenId == null) return c.json({ pesanan: [] });
+  const { rows } = await db.execute({
+    sql: `${SQL_JUAL} WHERE j.konsumen_id = ? ORDER BY j.tanggal DESC, j.id DESC`,
+    args: [konsumenId],
+  });
+  const perDetail = new Map<number, Array<Record<string, unknown>>>();
+  if (rows.length > 0) {
+    const ids = rows.map((r) => Number(r.id));
+    const { rows: dr } = await db.execute({
+      sql: `SELECT * FROM detailjual WHERE jual_id IN (${ids.map(() => '?').join(', ')})`,
+      args: ids,
+    });
+    for (const d of dr) {
+      const key = Number(d.jual_id);
+      perDetail.set(key, [
+        ...(perDetail.get(key) ?? []),
+        { nama: d.nama, harga: d.harga, qty: d.qty, total: d.total },
+      ]);
+    }
+  }
+  return c.json({
+    pesanan: rows.map((r) => bentukPesanan(r as Record<string, unknown>, perDetail.get(Number(r.id)) ?? [])),
+  });
+});
+
+// ponytail: skipped GET /orders/:id, add saat Midtrans polling butuh detail tunggal.
+
+// Upload bukti bayar (multipart, gambar <= 2 MB). ponytail: disimpan data URL
+// di kolom bukti_url; upgrade ke R2 saat tersedia.
+orders.post('/:id/proof', requireAuth, async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id < 1) return c.json({ error: 'Pesanan tidak ditemukan' }, 404);
+  const db = getDb(c.env);
+  const konsumenId = await idKonsumen(db, c.get('user').sub);
+  const { rows } = await db.execute({
+    sql: 'SELECT konsumen_id FROM jual WHERE id = ?',
+    args: [id],
+  });
+  if (rows.length === 0) return c.json({ error: 'Pesanan tidak ditemukan' }, 404);
+  const boleh =
+    c.get('user').role === 'admin' ||
+    (konsumenId != null && Number(rows[0].konsumen_id) === konsumenId);
+  if (!boleh) return c.json({ error: 'Bukan pesanan kamu' }, 403);
+
+  const body = await c.req.parseBody().catch(() => null);
+  const file = body?.['file'];
+  if (!(file instanceof File)) return c.json({ error: 'Foto bukti wajib diunggah' }, 400);
+  if (file.size > 2 * 1024 * 1024) return c.json({ error: 'Ukuran foto melebihi 2 MB' }, 400);
+  const tipe = file.type || '';
+  if (!/^image\/(jpeg|png|webp)$/.test(tipe)) {
+    return c.json({ error: 'Bukti harus berupa foto (JPG/PNG)' }, 400);
+  }
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  await db.execute({
+    sql: `UPDATE jual SET bukti_url = ?,
+          status = CASE WHEN status = 'menunggu_bayar' THEN 'menunggu_verifikasi' ELSE status END,
+          updated_at = datetime('now')
+          WHERE id = ?`,
+    args: [`data:${tipe};base64,${btoa(bin)}`, id],
+  });
+  return c.json({ ok: true });
+});
+
+export default orders;

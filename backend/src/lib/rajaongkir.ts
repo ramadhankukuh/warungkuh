@@ -30,6 +30,21 @@ export function baseUrl(env: { RAJAONGKIR_BASE_URL?: string }): string {
   return env.RAJAONGKIR_BASE_URL ?? 'https://rajaongkir.komerce.id/api/v1';
 }
 
+export interface RajaOngkirEnv {
+  RAJAONGKIR_API_KEY?: string;
+  RAJAONGKIR_BASE_URL?: string;
+  ORIGIN_DESTINATION_ID?: string;
+}
+
+/** Ambil env proxy ongkir; origin NaN berarti belum dikonfigurasi. */
+export function envProxy(env: RajaOngkirEnv) {
+  return {
+    apiKey: env.RAJAONGKIR_API_KEY,
+    base: baseUrl(env),
+    origin: Number(env.ORIGIN_DESTINATION_ID ?? ''),
+  };
+}
+
 // GET /destination/domestic-destination?search=... (hasil level sub-district).
 export async function cariDestinasi(
   apiKey: string,

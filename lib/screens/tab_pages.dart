@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../api/api_client.dart';
+import '../api/orders_repository.dart';
 import '../models/receipt.dart';
 import '../models/transaction_store.dart';
 import '../theme/theme.dart';
 import '../utils/format.dart';
+import '../widgets/common.dart';
 import 'nota_screen.dart';
 
 /// 09. Riwayat belanja: filter Semua / Diproses / Selesai dan kartu nota.
+/// Backend bila API aktif, selain itu riwayat lokal (TransactionStore).
 class HistoryPage extends StatefulWidget {
   const HistoryPage({super.key});
 
@@ -16,6 +20,30 @@ class HistoryPage extends StatefulWidget {
 
 class _HistoryPageState extends State<HistoryPage> {
   String _filter = 'semua';
+  final OrderRepository _orders = OrderRepository();
+  List<ReceiptData>? _api;
+  String? _galat;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_orders.aktif) _muat();
+  }
+
+  Future<void> _muat() async {
+    try {
+      final items = await _orders.riwayat();
+      if (!mounted) return;
+      setState(() {
+        _api = items;
+        _galat = null;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _galat = e.message);
+      showPillToast(context, '${e.message} Menampilkan riwayat lokal.');
+    }
+  }
 
   bool _matches(ReceiptData r) {
     switch (_filter) {
@@ -71,9 +99,12 @@ class _HistoryPageState extends State<HistoryPage> {
                 child: ListenableBuilder(
                   listenable: TransactionStore.instance,
                   builder: (context, _) {
-                    final items = TransactionStore.instance.items
-                        .where(_matches)
-                        .toList();
+                    if (_orders.aktif && _api == null && _galat == null) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    // Server gagal -> tampilkan riwayat lokal sebagai cadangan.
+                    final items =
+                        (_api ?? TransactionStore.instance.items).where(_matches).toList();
                     if (items.isEmpty) {
                       return Center(
                         child: Padding(
