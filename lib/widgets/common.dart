@@ -1,48 +1,9 @@
-import 'dart:async';
-import 'dart:ui';
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-/// Efek "ios-blur" (backdrop blur + warna putih transparan).
-class Glass extends StatelessWidget {
-  const Glass({
-    super.key,
-    required this.child,
-    this.color = const Color(0xD9FFFFFF),
-    this.radius = 24,
-    this.sigma = 18,
-    this.border,
-    this.shadow,
-  });
-
-  final Widget child;
-  final Color color;
-  final double radius;
-  final double sigma;
-  final BoxBorder? border;
-  final List<BoxShadow>? shadow;
-
-  @override
-  Widget build(BuildContext context) {
-    final r = BorderRadius.circular(radius);
-    return Container(
-      decoration: BoxDecoration(borderRadius: r, boxShadow: shadow),
-      child: ClipRRect(
-        borderRadius: r,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-          child: Container(
-            decoration:
-                BoxDecoration(color: color, borderRadius: r, border: border),
-            child: child,
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// Foto profil kasir (logo WarungKuh).
 class AvatarImage extends StatelessWidget {
@@ -147,33 +108,6 @@ class CloseCircleButton extends StatelessWidget {
   }
 }
 
-/// Garis putus-putus (pemisah pada struk).
-class DashedLine extends StatelessWidget {
-  const DashedLine({super.key, this.vertical = 8});
-
-  final double vertical;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: vertical),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final n = (box.maxWidth / 6).floor();
-          return Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: List.generate(
-              n,
-              (_) => Container(
-                  width: 3.5, height: 1, color: const Color(0xFFD4D4D4)),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Toast "pill" hitam di atas layar (seperti #ios-toast pada desain).
 // ---------------------------------------------------------------------------
@@ -265,3 +199,4 @@ class _PillToast extends StatelessWidget {
     );
   }
 }
+
