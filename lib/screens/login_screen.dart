@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../admin/admin_shell.dart';
+import '../api/api_client.dart';
 import '../services/auth_service.dart';
 import '../theme/theme.dart';
 import '../widgets/common.dart';
@@ -44,11 +45,18 @@ class _LoginScreenState extends State<LoginScreen> {
     final pass = _pass.text;
 
     if (_isRegister) {
-      await AuthService.register(
-        nama: _nama.text.trim(),
-        username: user,
-        password: pass,
-      );
+      try {
+        await AuthService.register(
+          nama: _nama.text.trim(),
+          username: user,
+          password: pass,
+        );
+      } on ApiException catch (e) {
+        if (!mounted) return;
+        setState(() => _busy = false);
+        _toast(e.message);
+        return;
+      }
       if (!mounted) return;
       // Setelah daftar, kembali ke form masuk agar user login manual.
       setState(() {
@@ -63,7 +71,15 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    final ok = await AuthService.login(user, pass);
+    bool ok;
+    try {
+      ok = await AuthService.login(user, pass);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _toast(e.message);
+      return;
+    }
     if (!mounted) return;
     if (!ok) {
       setState(() => _busy = false);

@@ -1,16 +1,25 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:warungkuh_pos/admin/admin_shell.dart';
+import 'package:warungkuh_pos/api/api_client.dart';
+import 'package:warungkuh_pos/api/auth_repository.dart';
 import 'package:warungkuh_pos/screens/login_screen.dart';
 import 'package:warungkuh_pos/screens/splash_screen.dart';
 import 'package:warungkuh_pos/theme/theme.dart';
+
+import 'helpers/secure_storage_mock.dart';
 
 void main() {
   const accountsJson =
       '[{"nama":"Rama","username":"rama","password":"password123","role":"konsumen"}]';
 
   setUp(() {
+    mockSecureStorage();
     SharedPreferences.setMockInitialValues({
       'accounts_v1': accountsJson,
     });
@@ -23,6 +32,34 @@ void main() {
   }
 
   testWidgets('login admin diarahkan ke AdminShell', (tester) async {
+    // Admin hanya lewat backend; mock API menggantikan server sungguhan.
+    AuthRepository.instance = AuthRepository(
+      client: ApiClient(
+        baseUrl: 'http://tes.local',
+        client: MockClient((req) async {
+          final body = jsonDecode(req.body) as Map<String, dynamic>;
+          if (body['username'] == 'admin' && body['password'] == 'admin123') {
+            return http.Response(
+              jsonEncode({
+                'token': 'tok-admin',
+                'user': {
+                  'id': 1,
+                  'nama': 'Admin WarungKuh',
+                  'username': 'admin',
+                  'role': 'admin',
+                },
+              }),
+              200,
+            );
+          }
+          return http.Response(
+            jsonEncode({'error': 'Username atau password salah'}),
+            401,
+          );
+        }),
+      ),
+    );
+    addTearDown(() => AuthRepository.instance = AuthRepository());
     await setView(tester, const Size(390, 844));
     await tester.pumpWidget(MaterialApp(
       theme: buildTheme(),
@@ -50,7 +87,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'nama_lengkap': 'Admin WarungKuh',
       'username': 'admin',
-      'password': 'admin123',
+      'password': 'rahasia123',
       'role': 'admin',
       'is_logged_in': true,
       'accounts_v1': accountsJson,
@@ -72,7 +109,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'nama_lengkap': 'Admin WarungKuh',
       'username': 'admin',
-      'password': 'admin123',
+      'password': 'rahasia123',
       'role': 'admin',
       'is_logged_in': true,
       'accounts_v1': accountsJson,

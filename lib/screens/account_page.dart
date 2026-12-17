@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../api/api_client.dart';
 import '../services/auth_service.dart';
 import '../theme/theme.dart';
 import '../widgets/common.dart';
@@ -53,10 +54,17 @@ class _AccountPageState extends State<AccountPage> {
     if (_busy) return;
     if (!_formKey.currentState!.validate()) return;
     setState(() => _busy = true);
-    await AuthService.updateCredentials(
-      username: _user.text.trim(),
-      password: _pass.text,
-    );
+    try {
+      await AuthService.updateCredentials(
+        username: _user.text.trim(),
+        password: _pass.text,
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      showPillToast(context, e.message);
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _busy = false;

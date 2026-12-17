@@ -1,10 +1,14 @@
 import { Hono } from 'hono';
-import type { EnvBindings } from './db';
+import type { AppEnv } from './lib/auth';
+import admin from './routes/admin';
+import auth from './routes/auth';
 import products from './routes/products';
 
-const app = new Hono<{ Bindings: EnvBindings }>();
+const app = new Hono<AppEnv>();
 
 app.get('/health', (c) => c.json({ ok: true }));
+app.route('/', auth);
 app.route('/', products);
+app.route('/', admin);
 
 export default app;

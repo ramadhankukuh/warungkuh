@@ -3,6 +3,7 @@ import { createClient, type Client } from '@libsql/client/web';
 export interface EnvBindings {
   TURSO_DATABASE_URL: string;
   TURSO_AUTH_TOKEN: string;
+  JWT_SECRET: string;
 }
 
 export function getDb(env: EnvBindings): Client {
