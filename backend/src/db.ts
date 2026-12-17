@@ -7,6 +7,9 @@ export interface EnvBindings {
   GOOGLE_CLIENT_ID?: string;    // client Web (audience ID token)
   FACEBOOK_APP_ID?: string;
   FACEBOOK_APP_SECRET?: string;
+  RAJAONGKIR_API_KEY?: string;
+  RAJAONGKIR_BASE_URL?: string;
+  ORIGIN_DESTINATION_ID?: string;
 }
 
 export function getDb(env: EnvBindings): Client {

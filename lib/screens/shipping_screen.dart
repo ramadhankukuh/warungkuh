@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../api/api_client.dart';
+import '../api/shipping_repository.dart';
 import '../config.dart';
 import '../data/shipping.dart';
+import '../env.dart';
 import '../models/cart.dart';
 import '../theme/theme.dart';
 import '../utils/format.dart';
@@ -28,10 +33,39 @@ class ShippingScreen extends StatefulWidget {
 
 class _ShippingScreenState extends State<ShippingScreen> {
   final TextEditingController _address = TextEditingController();
-  ShippingDestination _destination = kShippingDestinations[1];
-  ShippingPackage _paket = kShippingPackages.first;
+  final ShippingRepository _shipping = ShippingRepository();
 
-  int get _ongkir => _paket.costTo(_destination);
+  // Mode lokal (tarif perkiraan) atau mode API (RajaOngkir via backend).
+  ShippingDestination _destLokal = kShippingDestinations[1];
+  Destinasi? _destApi;
+  List<OpsiPaket> _opsiApi = const [];
+  String _paketId = 'reguler';
+  bool _muatTarif = false;
+
+  List<OpsiPaket> get _opsiLokal => [
+        for (final p in kShippingPackages)
+          OpsiPaket(
+            id: p.id,
+            label: p.label,
+            eta: p.eta,
+            ongkir: p.costTo(_destLokal),
+            isPickup: p.isPickup,
+          ),
+      ];
+
+  List<OpsiPaket> get _daftarPaket =>
+      _destApi != null ? _opsiApi : _opsiLokal;
+
+  OpsiPaket get _paket {
+    final list = _daftarPaket;
+    for (final o in list) {
+      if (o.id == _paketId) return o;
+    }
+    return list.first;
+  }
+
+  String get _destLabel => _destApi?.label ?? _destLokal.label;
+  int get _ongkir => _paket.ongkir;
   int get _total => widget.cart.subtotal + _ongkir;
 
   @override
@@ -41,7 +75,7 @@ class _ShippingScreenState extends State<ShippingScreen> {
   }
 
   Future<void> _pilihTujuan() async {
-    final picked = await showModalBottomSheet<ShippingDestination>(
+    final picked = await showModalBottomSheet<Destinasi>(
       context: context,
       backgroundColor: AppColors.paper,
       barrierColor: AppColors.scrim,
@@ -53,70 +87,64 @@ class _ShippingScreenState extends State<ShippingScreen> {
           top: Radius.circular(AppRadius.sheet),
         ),
       ),
-      builder: (ctx) {
-        final maxH = MediaQuery.of(ctx).size.height * 0.72;
-        return SafeArea(
-          top: false,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: maxH),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.inputBorder,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 8, 8),
-                  child: Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Pilih tujuan pengiriman',
-                          style: AppText.h3,
-                        ),
-                      ),
-                      AppIconButton(
-                        icon: Icons.close,
-                        semanticLabel: 'Tutup',
-                        onPressed: () => Navigator.of(ctx).pop(),
-                        bordered: false,
-                        background: Colors.transparent,
-                      ),
-                    ],
-                  ),
-                ),
-                Flexible(
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-                    itemCount: kShippingDestinations.length,
-                    itemBuilder: (context, i) {
-                      final d = kShippingDestinations[i];
-                      final selected = d.label == _destination.label;
-                      return _DestinationTile(
-                        destination: d,
-                        selected: selected,
-                        onTap: () => Navigator.of(ctx).pop(d),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+      builder: (ctx) => _TujuanSheet(initialLabel: _destLabel),
     );
-    if (picked != null && mounted) {
-      setState(() => _destination = picked);
+    if (picked == null || !mounted) return;
+    if (picked.dariApi) {
+      setState(() {
+        _destApi = picked;
+        _destLokal = kShippingDestinations[1];
+        _paketId = '';
+        _muatTarif = true;
+      });
+      await _muatOngkirApi();
+    } else {
+      final asli = kShippingDestinations.firstWhere(
+        (d) => d.label == picked.label,
+        orElse: () => kShippingDestinations[1],
+      );
+      setState(() {
+        _destApi = null;
+        _destLokal = asli;
+        _paketId =
+            kShippingPackages.any((p) => p.id == _paketId) ? _paketId : 'reguler';
+      });
+    }
+  }
+
+  /// Tarif resmi dari RajaOngkir; gagal -> kembali ke tarif lokal.
+  Future<void> _muatOngkirApi() async {
+    final d = _destApi;
+    final idApi = d?.idApi;
+    if (idApi == null) return;
+    try {
+      final opsi = await _shipping.hitungOngkir(
+        destinationId: idApi,
+        cart: widget.cart,
+      );
+      if (!mounted) return;
+      setState(() {
+        _opsiApi = [
+          ...opsi,
+          const OpsiPaket(
+            id: 'ambil',
+            label: 'Ambil di warung',
+            eta: 'Siap dalam 10 menit',
+            ongkir: 0,
+            isPickup: true,
+          ),
+        ];
+        _muatTarif = false;
+      });
+    } on ApiException {
+      if (!mounted) return;
+      setState(() {
+        _muatTarif = false;
+        _destApi = null;
+        _destLokal = kShippingDestinations[1];
+        _paketId = 'reguler';
+      });
+      showPillToast(context, 'Tarif server gagal, memakai tarif lokal (perkiraan)');
     }
   }
 
@@ -125,7 +153,7 @@ class _ShippingScreenState extends State<ShippingScreen> {
       context,
       Uri.https('www.google.com', '/maps/search/', {
         'api': '1',
-        'query': '${_destination.label}, Jawa Tengah',
+        'query': '$_destLabel, Jawa Tengah',
       }),
     );
   }
@@ -136,7 +164,8 @@ class _ShippingScreenState extends State<ShippingScreen> {
       return;
     }
     final alamat = _address.text.trim();
-    if (!_paket.isPickup && alamat.isEmpty) {
+    final ambil = _paket.isPickup;
+    if (!ambil && alamat.isEmpty) {
       showPillToast(context, 'Isi alamat pengiriman dulu.');
       return;
     }
@@ -145,8 +174,10 @@ class _ShippingScreenState extends State<ShippingScreen> {
         builder: (_) => PaymentScreen(
           cart: widget.cart,
           customerName: widget.customerName,
-          paket: _paket,
-          tujuan: _destination,
+          ongkir: _ongkir,
+          paketLabel: _paket.label,
+          paketEta: _paket.eta,
+          tujuanLabel: _destLabel,
           address: alamat.isEmpty ? 'Ambil di warung, $kStoreAddress' : alamat,
         ),
       ),
@@ -192,7 +223,7 @@ class _ShippingScreenState extends State<ShippingScreen> {
                       ),
                       const SizedBox(height: 8),
                       _DestinationBox(
-                        label: _destination.label,
+                        label: _destLabel,
                         onTap: _pilihTujuan,
                       ),
                       const SizedBox(height: 4),
@@ -203,7 +234,9 @@ class _ShippingScreenState extends State<ShippingScreen> {
                         runSpacing: 4,
                         children: [
                           Text(
-                            '± ${_destination.jarakLabel} dari warung',
+                            _destApi != null
+                                ? 'Tarif resmi RajaOngkir'
+                                : '± ${_destLokal.jarakLabel} dari warung',
                             style: AppText.caption,
                           ),
                           Semantics(
@@ -255,18 +288,24 @@ class _ShippingScreenState extends State<ShippingScreen> {
                         style: AppText.label.copyWith(color: AppColors.mute),
                       ),
                       const SizedBox(height: 8),
-                      for (var i = 0; i < kShippingPackages.length; i++) ...[
-                        if (i > 0) const SizedBox(height: 8),
-                        _PackageOption(
-                          paket: kShippingPackages[i],
-                          selected: kShippingPackages[i].id == _paket.id,
-                          ongkir:
-                              kShippingPackages[i].costTo(_destination),
-                          onTap: () => setState(() {
-                            _paket = kShippingPackages[i];
-                          }),
-                        ),
-                      ],
+                      if (_muatTarif)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 20),
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      else
+                        for (var i = 0; i < _daftarPaket.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 8),
+                          _PackageOption(
+                            label: _daftarPaket[i].label,
+                            eta: _daftarPaket[i].eta,
+                            ongkir: _daftarPaket[i].ongkir,
+                            isPickup: _daftarPaket[i].isPickup,
+                            selected: _daftarPaket[i].id == _paket.id,
+                            onTap: () =>
+                                setState(() => _paketId = _daftarPaket[i].id),
+                          ),
+                        ],
                     ],
                   ),
                 ),
@@ -416,25 +455,23 @@ class _DestinationBox extends StatelessWidget {
 
 class _DestinationTile extends StatelessWidget {
   const _DestinationTile({
-    required this.destination,
+    required this.label,
+    required this.subtitle,
     required this.selected,
     required this.onTap,
   });
 
-  final ShippingDestination destination;
+  final String label;
+  final String subtitle;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final tambahan = destination.faktorJarak == 0
-        ? 'tanpa tambahan'
-        : '+${rupiah(destination.faktorJarak)}';
     return Semantics(
       button: true,
       selected: selected,
-      label:
-          '${destination.label}, ± ${destination.jarakLabel} dari warung, $tambahan',
+      label: '$label, $subtitle',
       excludeSemantics: true,
       onTap: onTap,
       child: Material(
@@ -454,16 +491,13 @@ class _DestinationTile extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          destination.label,
+                          label,
                           style: AppText.bodyStrong.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 2),
-                        Text(
-                          '± ${destination.jarakLabel} dari warung · $tambahan',
-                          style: AppText.caption,
-                        ),
+                        Text(subtitle, style: AppText.caption),
                       ],
                     ),
                   ),
@@ -487,15 +521,19 @@ class _DestinationTile extends StatelessWidget {
 
 class _PackageOption extends StatelessWidget {
   const _PackageOption({
-    required this.paket,
-    required this.selected,
+    required this.label,
+    required this.eta,
     required this.ongkir,
+    required this.isPickup,
+    required this.selected,
     required this.onTap,
   });
 
-  final ShippingPackage paket;
-  final bool selected;
+  final String label;
+  final String eta;
   final int ongkir;
+  final bool isPickup;
+  final bool selected;
   final VoidCallback onTap;
 
   @override
@@ -503,8 +541,8 @@ class _PackageOption extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '${paket.label}, ${paket.eta}, ongkir '
-          '${paket.isPickup || ongkir == 0 ? 'gratis' : rupiah(ongkir)}',
+      label: '$label, $eta, ongkir '
+          '${isPickup || ongkir == 0 ? 'gratis' : rupiah(ongkir)}',
       excludeSemantics: true,
       onTap: onTap,
       child: Material(
@@ -546,17 +584,17 @@ class _PackageOption extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          paket.label,
+                          label,
                           style: AppText.bodyStrong.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        Text(paket.eta, style: AppText.caption),
+                        Text(eta, style: AppText.caption),
                       ],
                     ),
                   ),
                   const SizedBox(width: 8),
-                  if (paket.isPickup || ongkir == 0)
+                  if (isPickup || ongkir == 0)
                     Text(
                       'Gratis',
                       style: AppText.price.copyWith(
@@ -576,6 +614,191 @@ class _PackageOption extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Sheet pilih tujuan: cari via RajaOngkir (bila API aktif),
+/// selalu ada daftar tujuan lokal sebagai cadangan.
+class _TujuanSheet extends StatefulWidget {
+  const _TujuanSheet({required this.initialLabel});
+
+  final String initialLabel;
+
+  @override
+  State<_TujuanSheet> createState() => _TujuanSheetState();
+}
+
+class _TujuanSheetState extends State<_TujuanSheet> {
+  final TextEditingController _search = TextEditingController();
+  final ShippingRepository _shipping = ShippingRepository();
+  Timer? _debounce;
+  List<Destinasi> _hasilApi = const [];
+  bool _mencari = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _onCari(String q) {
+    _debounce?.cancel();
+    if (!apiBaseUrl.isNotEmpty || q.trim().length < 3) {
+      setState(() {
+        _hasilApi = const [];
+        _mencari = false;
+        _error = null;
+      });
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 400), _cari);
+  }
+
+  Future<void> _cari() async {
+    setState(() {
+      _mencari = true;
+      _error = null;
+    });
+    try {
+      final hasil = await _shipping.cariDestinasi(_search.text.trim());
+      if (!mounted) return;
+      setState(() {
+        _hasilApi = hasil;
+        _mencari = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _hasilApi = const [];
+        _mencari = false;
+        _error = e.message;
+      });
+    }
+  }
+
+  List<Destinasi> get _lokal => [
+        for (final d in kShippingDestinations)
+          Destinasi(
+            label: d.label,
+            jarakKm: d.jarakKm,
+            faktorJarak: d.faktorJarak,
+          ),
+      ];
+
+  @override
+  Widget build(BuildContext context) {
+    final maxH = MediaQuery.of(context).size.height * 0.72;
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxH),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.inputBorder,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 8, 8),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Pilih tujuan pengiriman',
+                      style: AppText.h3,
+                    ),
+                  ),
+                  AppIconButton(
+                    icon: Icons.close,
+                    semanticLabel: 'Tutup',
+                    onPressed: () => Navigator.of(context).pop(),
+                    bordered: false,
+                    background: Colors.transparent,
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: AppField(
+                label: 'Cari tujuan',
+                hint: 'Cari kecamatan/kota (mis. Mranggen)',
+                controller: _search,
+                textInputAction: TextInputAction.search,
+                showLabel: false,
+                onChanged: _onCari,
+              ),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+                children: [
+                  if (_mencari)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 24),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      child: Text(
+                        '$_error Tarif lokal tetap bisa dipilih.',
+                        style: AppText.caption.copyWith(color: AppColors.mute),
+                      ),
+                    ),
+                  if (_hasilApi.isNotEmpty) ...[
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(12, 4, 12, 4),
+                      child: Text('Hasil pencarian', style: AppText.label),
+                    ),
+                    for (final d in _hasilApi)
+                      _DestinationTile(
+                        label: d.label,
+                        subtitle: 'Sub-district · tarif resmi',
+                        selected: false,
+                        onTap: () => Navigator.of(context).pop(d),
+                      ),
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(12, 12, 12, 4),
+                      child: Text(
+                        'Tujuan lokal (perkiraan)',
+                        style: AppText.label,
+                      ),
+                    ),
+                  ],
+                  for (final d in _lokal)
+                    _DestinationTile(
+                      label: d.label,
+                      subtitle: _subtileText(d),
+                      selected: !d.dariApi && d.label == widget.initialLabel,
+                      onTap: () => Navigator.of(context).pop(d),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _subtileText(Destinasi d) {
+    final tambahan = (d.faktorJarak ?? 0) == 0
+        ? 'tanpa tambahan'
+        : '+${rupiah(d.faktorJarak!)}';
+    return '± ${d.jarakLabel} dari warung · $tambahan (perkiraan)';
   }
 }
 

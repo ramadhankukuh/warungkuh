@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:warungkuh_pos/admin/admin_shell.dart';
 import 'package:warungkuh_pos/data/products.dart';
-import 'package:warungkuh_pos/data/shipping.dart';
 import 'package:warungkuh_pos/models/cart.dart';
 import 'package:warungkuh_pos/models/receipt.dart';
 import 'package:warungkuh_pos/models/transaction_store.dart';
@@ -97,8 +96,10 @@ void main() {
         () => PaymentScreen(
               cart: cart,
               customerName: 'Rama',
-              paket: kShippingPackages.first,
-              tujuan: kShippingDestinations[1],
+              ongkir: 5000,
+              paketLabel: 'Reguler',
+              paketEta: 'Tiba 2–3 jam',
+              tujuanLabel: 'Mranggen, Demak',
               address: 'Jl. Melati No. 5, Bandungrejo',
             ),
         () => NotaScreen(data: receipt, fresh: true),

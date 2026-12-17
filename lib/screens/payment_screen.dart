@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../data/shipping.dart';
 import '../models/cart.dart';
 import '../models/receipt.dart';
 import '../models/transaction_store.dart';
@@ -18,15 +17,21 @@ class PaymentScreen extends StatefulWidget {
     super.key,
     required this.cart,
     required this.customerName,
-    required this.paket,
-    required this.tujuan,
+    required this.ongkir,
+    required this.paketLabel,
+    required this.paketEta,
+    required this.tujuanLabel,
     required this.address,
   });
 
   final Cart cart;
   final String customerName;
-  final ShippingPackage paket;
-  final ShippingDestination tujuan;
+
+  /// Ongkir final (lokal/perkiraan atau hasil RajaOngkir via backend).
+  final int ongkir;
+  final String paketLabel;
+  final String paketEta;
+  final String tujuanLabel;
   final String address;
 
   @override
@@ -41,7 +46,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   String? _proofPath;
   String? _proofName;
 
-  int get _ongkir => widget.paket.costTo(widget.tujuan);
+  int get _ongkir => widget.ongkir;
   int get _total => widget.cart.subtotal + _ongkir;
   bool get _needsProof => _method != 'cod';
 
@@ -122,9 +127,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
       subtotal: widget.cart.subtotal,
       shippingCost: _ongkir,
       total: _total,
-      shippingPackage: widget.paket.label,
-      shippingEta: widget.paket.eta,
-      destination: widget.tujuan.label,
+      shippingPackage: widget.paketLabel,
+      shippingEta: widget.paketEta,
+      destination: widget.tujuanLabel,
       address: widget.address,
       method: methodLabel,
       status: _needsProof ? 'Menunggu verifikasi' : 'Diproses',

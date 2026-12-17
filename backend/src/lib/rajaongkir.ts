@@ -1,0 +1,92 @@
+// Proxy RajaOngkir (Komerce) + cache in-memory singkat untuk hemat kuota.
+const TTL_MS = 10 * 60 * 1000;
+
+const cache = new Map<string, { at: number; data: unknown }>();
+
+async function cached<T>(k: string, fetcher: () => Promise<T>): Promise<T> {
+  const hit = cache.get(k);
+  const now = Date.now();
+  if (hit && now - hit.at < TTL_MS) return hit.data as T;
+  const data = await fetcher();
+  cache.set(k, { at: now, data });
+  return data;
+}
+
+export interface Destinasi {
+  id: number;
+  label: string;
+}
+
+export interface TarifOpsi {
+  kurir: string;
+  kode: string;
+  layanan: string;
+  deskripsi: string;
+  tarif: number;
+  etd: string;
+}
+
+export function baseUrl(env: { RAJAONGKIR_BASE_URL?: string }): string {
+  return env.RAJAONGKIR_BASE_URL ?? 'https://rajaongkir.komerce.id/api/v1';
+}
+
+// GET /destination/domestic-destination?search=... (hasil level sub-district).
+export async function cariDestinasi(
+  apiKey: string,
+  base: string,
+  q: string,
+  limit = 8,
+): Promise<Destinasi[]> {
+  return cached(`dst|${q}|${limit}`, async () => {
+    const res = await fetch(
+      `${base}/destination/domestic-destination?search=${encodeURIComponent(q)}&limit=${limit}&offset=0`,
+      { headers: { key: apiKey } },
+    );
+    if (!res.ok) throw new Error('destinasi-gagal');
+    const json = (await res.json()) as { data?: Array<Record<string, unknown>> | null };
+    return (json.data ?? [])
+      .map((d) => ({
+        id: Number(d.id),
+        label: String(d.label ?? d.subdistrict_name ?? ''),
+      }))
+      .filter((d) => Number.isFinite(d.id) && d.label.length > 0);
+  });
+}
+
+// POST /calculate/domestic-cost (form-urlencoded, berat gram).
+export async function hitungOngkir(
+  apiKey: string,
+  base: string,
+  origin: number,
+  destination: number,
+  weightGram: number,
+  courier = 'jne:jnt:sicepat',
+): Promise<TarifOpsi[]> {
+  return cached(`cost|${origin}|${destination}|${weightGram}|${courier}`, async () => {
+    const body = new URLSearchParams({
+      origin: String(origin),
+      destination: String(destination),
+      weight: String(weightGram),
+      courier,
+      price: 'lowest',
+    });
+    const res = await fetch(`${base}/calculate/domestic-cost`, {
+      method: 'POST',
+      headers: { key: apiKey, 'content-type': 'application/x-www-form-urlencoded' },
+      body,
+    });
+    if (!res.ok) throw new Error('ongkir-gagal');
+    const json = (await res.json()) as { data?: Array<Record<string, unknown>> | null };
+    if (!Array.isArray(json.data)) return [];
+    return json.data
+      .map((d) => ({
+        kurir: String(d.name ?? ''),
+        kode: String(d.code ?? ''),
+        layanan: String(d.service ?? ''),
+        deskripsi: String(d.description ?? ''),
+        tarif: Number(d.cost ?? 0),
+        etd: String(d.etd ?? ''),
+      }))
+      .filter((d) => Number.isFinite(d.tarif) && d.tarif > 0);
+  });
+}
