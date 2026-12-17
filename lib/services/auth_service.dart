@@ -27,6 +27,13 @@ class AuthService {
   static Future<bool> login(String username, String password) =>
       _r.login(username, password);
 
+  /// Login sosial: token diverifikasi server (docs/setup-auth.md).
+  static Future<bool> loginWithGoogle(String idToken) =>
+      _r.loginWithGoogle(idToken);
+
+  static Future<bool> loginWithFacebook(String accessToken) =>
+      _r.loginWithFacebook(accessToken);
+
   static Future<bool> isLoggedIn() => _r.isLoggedIn();
 
   static Future<String> role() => _r.role();

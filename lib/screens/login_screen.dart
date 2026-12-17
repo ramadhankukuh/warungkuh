@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../admin/admin_shell.dart';
 import '../api/api_client.dart';
+import '../env.dart';
 import '../services/auth_service.dart';
 import '../theme/theme.dart';
 import '../widgets/common.dart';
@@ -36,6 +39,75 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _toast(String msg) => showPillToast(context, msg);
+
+  /// Arahkan sesuai role (dipakai semua jalur login).
+  Future<void> _masuk() async {
+    final admin = await AuthService.isAdmin();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    Navigator.of(context).pushReplacement(
+      fadeRoute<void>(
+        builder: (_) =>
+            admin ? const AdminShell() : const DashboardScreen(),
+      ),
+    );
+  }
+
+  /// Login Google: minta ID token lalu kirim ke backend untuk diverifikasi.
+  Future<void> _loginGoogle() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      if (googleServerClientId.isEmpty) {
+        throw ApiException('Login Google belum dikonfigurasi (lihat docs/setup-auth.md)');
+      }
+      final signIn = GoogleSignIn.instance;
+      await signIn.initialize(serverClientId: googleServerClientId);
+      if (!signIn.supportsAuthenticate()) {
+        throw ApiException('Perangkat tidak mendukung login Google');
+      }
+      final akun = await signIn.authenticate();
+      final idToken = akun.authentication.idToken;
+      if (idToken == null) {
+        throw ApiException('Gagal mendapatkan token Google');
+      }
+      await AuthService.loginWithGoogle(idToken);
+      await _masuk();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _toast(e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _toast('Login Google dibatalkan atau gagal');
+    }
+  }
+
+  /// Login Facebook: kirim access token ke backend untuk diverifikasi.
+  Future<void> _loginFacebook() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final hasil = await FacebookAuth.instance.login(
+        permissions: ['publicProfile', 'email'],
+      );
+      final token = hasil.accessToken?.tokenString;
+      if (hasil.status != LoginStatus.success || token == null) {
+        throw ApiException('Login Facebook dibatalkan atau gagal');
+      }
+      await AuthService.loginWithFacebook(token);
+      await _masuk();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _toast(e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _toast('Login Facebook belum siap (lihat docs/setup-auth.md)');
+    }
+  }
 
   Future<void> _submit() async {
     if (_busy) return;
@@ -86,15 +158,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _toast('Username atau password salah');
       return;
     }
-    final admin = await AuthService.isAdmin();
-    if (!mounted) return;
-    setState(() => _busy = false);
-    Navigator.of(context).pushReplacement(
-      fadeRoute<void>(
-        builder: (_) =>
-            admin ? const AdminShell() : const DashboardScreen(),
-      ),
-    );
+    await _masuk();
   }
 
   void _setMode(bool register) {
@@ -272,13 +336,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       _SocialButton(
                         badge: 'G',
                         label: 'Lanjut dengan Google',
-                        onTap: () => _toast('Login Google belum tersedia'),
+                        onTap: _loginGoogle,
                       ),
                       const SizedBox(height: 12),
                       _SocialButton(
                         badge: 'f',
                         label: 'Lanjut dengan Facebook',
-                        onTap: () => _toast('Login Facebook belum tersedia'),
+                        onTap: _loginFacebook,
                       ),
                       const Spacer(),
                       Wrap(

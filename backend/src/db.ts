@@ -4,6 +4,9 @@ export interface EnvBindings {
   TURSO_DATABASE_URL: string;
   TURSO_AUTH_TOKEN: string;
   JWT_SECRET: string;
+  GOOGLE_CLIENT_ID?: string;    // client Web (audience ID token)
+  FACEBOOK_APP_ID?: string;
+  FACEBOOK_APP_SECRET?: string;
 }
 
 export function getDb(env: EnvBindings): Client {

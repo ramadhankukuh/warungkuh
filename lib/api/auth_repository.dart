@@ -50,6 +50,24 @@ class AuthRepository {
       '/auth/login',
       {'username': username, 'password': password},
     );
+    return _loginData(data);
+  }
+
+  /// Login dengan ID token Google (diverifikasi di server).
+  Future<bool> loginWithGoogle(String idToken) async {
+    if (!_aktif) throw ApiException('Login sosial butuh koneksi ke server');
+    return _loginData(await _client.postJson('/auth/google', {'idToken': idToken}));
+  }
+
+  /// Login dengan access token Facebook (diverifikasi di server).
+  Future<bool> loginWithFacebook(String accessToken) async {
+    if (!_aktif) throw ApiException('Login sosial butuh koneksi ke server');
+    return _loginData(
+      await _client.postJson('/auth/facebook', {'accessToken': accessToken}),
+    );
+  }
+
+  Future<bool> _loginData(dynamic data) async {
     final user = data['user'] as Map<String, dynamic>;
     await _tokens.write(data['token'] as String);
     await _simpanProfil(user);

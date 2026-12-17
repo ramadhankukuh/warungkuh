@@ -37,6 +37,22 @@ export async function signJwt(
   return `${data}.${await sign(data, secret)}`;
 }
 
+export function decodeJwt(token: string): {
+  header: Record<string, unknown>;
+  payload: Record<string, unknown>;
+} | null {
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  try {
+    return {
+      header: JSON.parse(b64urlDecode(parts[0])),
+      payload: JSON.parse(b64urlDecode(parts[1])),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function verifyJwt(
   token: string,
   secret: string,
