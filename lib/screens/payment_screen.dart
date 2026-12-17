@@ -193,7 +193,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.of(context).size.width >= 640;
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: Column(
