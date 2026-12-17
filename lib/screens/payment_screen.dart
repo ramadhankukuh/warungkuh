@@ -9,6 +9,7 @@ import '../models/receipt.dart';
 import '../models/transaction_store.dart';
 import '../theme/theme.dart';
 import '../utils/format.dart';
+import '../utils/launcher.dart';
 import '../widgets/common.dart';
 import '../widgets/shell_widgets.dart';
 import 'nota_screen.dart';
@@ -63,7 +64,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   int get _ongkir => widget.ongkir;
   int get _total => widget.cart.subtotal + _ongkir;
-  bool get _needsProof => _method != 'cod';
+  bool get _needsProof => _method != 'cod' && _method != 'midtrans';
 
   @override
   void dispose() {
@@ -126,11 +127,17 @@ class _PaymentScreenState extends State<PaymentScreen> {
     }
     if (_mengirim) return;
 
+    // Bayar online hanya lewat server (Midtrans sandbox).
+    if (_method == 'midtrans' && !_orders.aktif) {
+      showPillToast(context, 'Bayar online butuh koneksi ke server.');
+      return;
+    }
+
     // Jalur server: pesanan dibuat di backend (harga/ongkir dihitung ulang server).
     if (_orders.aktif) {
       setState(() => _mengirim = true);
       try {
-        final receipt = await _orders.buatPesanan(
+        final hasil = await _orders.buatPesanan(
           cart: widget.cart,
           tujuanLabel: widget.tujuanLabel,
           alamat: widget.address,
@@ -140,6 +147,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           kurir: widget.kurir,
           layanan: widget.layanan,
         );
+        final receipt = hasil.pesanan;
         if (_needsProof && _proofBytes != null) {
           try {
             await _orders.unggahBukti(
@@ -150,6 +158,17 @@ class _PaymentScreenState extends State<PaymentScreen> {
           } on ApiException {
             // Pesanan tetap dibuat; bukti bisa diunggah ulang dari riwayat.
           }
+        }
+        // Midtrans: buka halaman pembayaran Snap (sandbox) di browser.
+        final snap = hasil.redirectUrl;
+        if (snap != null && mounted) {
+          await openExternal(
+            context,
+            Uri.parse(snap),
+            failMessage: 'Gagal membuka halaman pembayaran, cek riwayat belanja.',
+          );
+          if (!mounted) return;
+          showPillToast(context, 'Status bayar berubah setelah pembayaran selesai.');
         }
         widget.cart.checkout();
         if (!mounted) return;
@@ -280,6 +299,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         title: 'QRIS',
                         selected: _method == 'qris',
                         onTap: () => setState(() => _method = 'qris'),
+                      ),
+                      const SizedBox(height: 8),
+                      _MethodRow(
+                        title: 'Bayar online',
+                        trailing: 'QRIS · VA · e-wallet',
+                        selected: _method == 'midtrans',
+                        onTap: () => setState(() => _method = 'midtrans'),
                       ),
                       const SizedBox(height: 8),
                       _MethodRow(

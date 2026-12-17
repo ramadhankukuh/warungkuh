@@ -132,12 +132,16 @@ class _HistoryPageState extends State<HistoryPage> {
                         ),
                       );
                     }
-                    return ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                      itemCount: items.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 10),
-                      itemBuilder: (context, i) =>
-                          _HistoryCard(receipt: items[i]),
+                    return RefreshIndicator(
+                      onRefresh: _muat,
+                      child: ListView.separated(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                        itemCount: items.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        itemBuilder: (context, i) =>
+                            _HistoryCard(receipt: items[i]),
+                      ),
                     );
                   },
                 ),

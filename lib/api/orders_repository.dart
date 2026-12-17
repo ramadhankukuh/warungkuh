@@ -19,7 +19,8 @@ class OrderRepository {
   bool get aktif => _client.aktif;
 
   /// Buat pesanan: server menghitung ulang harga, stok, dan ongkir.
-  Future<ReceiptData> buatPesanan({
+  /// Bila metode midtrans, backend mengembalikan [redirectUrl] Snap (sandbox).
+  Future<({ReceiptData pesanan, String? redirectUrl})> buatPesanan({
     required Cart cart,
     required String tujuanLabel,
     required String alamat,
@@ -43,7 +44,10 @@ class OrderRepository {
       if (kurir != null) 'kurir': kurir,
       if (layanan != null) 'layanan': layanan,
     }, token: token);
-    return _dariJson((data['pesanan'] as Map).cast<String, dynamic>());
+    return (
+      pesanan: _dariJson((data['pesanan'] as Map).cast<String, dynamic>()),
+      redirectUrl: data['redirectUrl'] as String?,
+    );
   }
 
   /// Riwayat belanja, terbaru di atas.

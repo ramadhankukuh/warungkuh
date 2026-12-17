@@ -4,6 +4,7 @@ import type { AppEnv } from '../lib/auth';
 import { requireAuth } from '../lib/auth';
 import { envProxy, hitungOngkir } from '../lib/rajaongkir';
 import { ongkirLokal } from '../lib/tarif-lokal';
+import { buatSnapTransaction } from '../lib/midtrans';
 
 const orders = new Hono<AppEnv>();
 
@@ -56,7 +57,7 @@ const SQL_JUAL =
 orders.post('/', requireAuth, async (c) => {
   const body = await c.req.json<Record<string, unknown>>().catch(() => null);
   const metode = String(body?.metode ?? '');
-  if (metode !== 'transfer' && metode !== 'cod') {
+  if (metode !== 'transfer' && metode !== 'cod' && metode !== 'midtrans') {
     return c.json({ error: 'Metode pembayaran tidak didukung' }, 400);
   }
   const tujuanLabel = String(body?.tujuanLabel ?? '').trim().slice(0, 200);
@@ -177,6 +178,49 @@ orders.post('/', requireAuth, async (c) => {
   );
   const jualId = Number(hasil[0].lastInsertRowid ?? 0);
 
+  // Midtrans: buat transaksi Snap lalu simpan token/redirect_url.
+  // Gagal Snap -> pesanan dibatalkan + stok dikembalikan.
+  let redirectUrl: string | null = null;
+  if (metode === 'midtrans') {
+    if (!c.env.MIDTRANS_SERVER_KEY || c.env.MIDTRANS_IS_PRODUCTION !== 'false') {
+      await kembalikanStok(db, invoice, detail);
+      return c.json({ error: 'Pembayaran online belum dikonfigurasi di server' }, 500);
+    }
+    const { rows: nkk } = await db.execute({
+      sql: 'SELECT u.nama FROM konsumen k JOIN user u ON u.id = k.user_id WHERE k.id = ?',
+      args: [konsumenId],
+    });
+    const midtransOrderId = `${invoice}-${Date.now()}`;
+    try {
+      const snap = await buatSnapTransaction(
+        c.env.MIDTRANS_SERVER_KEY,
+        midtransOrderId,
+        subtotal + ongkir,
+        [
+          ...detail.map((d) => ({
+            id: d.id,
+            name: d.nama,
+            price: d.harga,
+            quantity: d.qty,
+          })),
+          ...(ongkir > 0
+            ? [{ id: 'ongkir', name: 'Ongkos kirim', price: ongkir, quantity: 1 }]
+            : []),
+        ],
+        String(nkk[0]?.nama ?? 'Konsumen'),
+      );
+      redirectUrl = snap.redirectUrl;
+      await db.execute({
+        sql: `UPDATE jual SET midtrans_order_id = ?, snap_token = ?, redirect_url = ?,
+              updated_at = datetime('now') WHERE id = ?`,
+        args: [midtransOrderId, snap.token, snap.redirectUrl, jualId],
+      });
+    } catch {
+      await kembalikanStok(db, invoice, detail);
+      return c.json({ error: 'Gagal membuat transaksi pembayaran, coba lagi nanti' }, 502);
+    }
+  }
+
   const { rows: jr } = await db.execute({ sql: `${SQL_JUAL} WHERE j.id = ?`, args: [jualId] });
   return c.json(
     {
@@ -184,10 +228,27 @@ orders.post('/', requireAuth, async (c) => {
         jr[0] as Record<string, unknown>,
         detail.map((d) => ({ nama: d.nama, harga: d.harga, qty: d.qty, total: d.harga * d.qty })),
       ),
+      redirectUrl,
     },
     201,
   );
 });
+
+/** Hapus jual + detail dan kembalikan stok (pembatalan Snap gagal). */
+async function kembalikanStok(
+  db: ReturnType<typeof getDb>,
+  invoice: string,
+  detail: Detail[],
+): Promise<void> {
+  const stmts: Array<{ sql: string; args: Array<string | number> }> = [
+    { sql: 'DELETE FROM jual WHERE invoice = ?', args: [invoice] },
+    ...detail.map((d) => ({
+      sql: 'UPDATE produk SET stok = stok + ? WHERE id = ?',
+      args: [d.qty, d.id],
+    })),
+  ];
+  await db.batch(stmts, 'write');
+}
 
 // Riwayat belanja user yang sedang login.
 orders.get('/', requireAuth, async (c) => {

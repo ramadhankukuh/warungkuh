@@ -7,7 +7,7 @@
     "deploy": "wrangler deploy",
     "seed:admin": "node scripts/seed-admin.mjs",
     "check": "tsc --noEmit",
-    "test": "node --test test/auth.test.ts test/orders.test.ts"
+    "test": "node --test test/auth.test.ts test/orders.test.ts test/payments.test.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.14.0",

@@ -10,6 +10,9 @@ export interface EnvBindings {
   RAJAONGKIR_API_KEY?: string;
   RAJAONGKIR_BASE_URL?: string;
   ORIGIN_DESTINATION_ID?: string;
+  MIDTRANS_SERVER_KEY?: string;
+  MIDTRANS_CLIENT_KEY?: string;
+  MIDTRANS_IS_PRODUCTION?: string;
 }
 
 export function getDb(env: EnvBindings): Client {

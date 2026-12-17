@@ -69,7 +69,7 @@ void main() {
         }),
       ),
     );
-    final receipt = await repo.buatPesanan(
+    final hasil = await repo.buatPesanan(
       cart: cartSatu(),
       tujuanLabel: 'Pedurungan, Semarang',
       alamat: 'Jl. Melati 12',
@@ -78,6 +78,7 @@ void main() {
       kurir: 'jne',
       layanan: 'REG',
     );
+    final receipt = hasil.pesanan;
     expect(path, '/orders');
     expect(receipt.orderId, 7);
     expect(receipt.invoice, 'WK-2026-0001');
@@ -87,6 +88,32 @@ void main() {
     expect(receipt.method, 'Transfer BCA');
     expect(receipt.status, 'Menunggu verifikasi');
     expect(receipt.lines.single.name, 'Es Teh Manis');
+  });
+
+  test('buatPesanan midtrans: redirectUrl Snap diteruskan', () async {
+    final repo = OrderRepository(
+      client: ApiClient(
+        baseUrl: 'http://tes.local',
+        client: MockClient((req) async {
+          return http.Response(
+            jsonEncode({
+              'pesanan': pesananJson(),
+              'redirectUrl': 'https://app.sandbox.midtrans.com/snap/v2/vtweb/abc',
+            }),
+            201,
+          );
+        }),
+      ),
+    );
+    final hasil = await repo.buatPesanan(
+      cart: cartSatu(),
+      tujuanLabel: 'Pedurungan, Semarang',
+      alamat: 'Jl. Melati 12',
+      metode: 'midtrans',
+      paketLokalId: 'reguler',
+    );
+    expect(hasil.redirectUrl, startsWith('https://app.sandbox.midtrans.com'));
+    expect(hasil.pesanan.method, 'Transfer BCA'); // 'transfer' di json pesanan
   });
 
   test('riwayat: status server ter-map ke label UI', () async {
