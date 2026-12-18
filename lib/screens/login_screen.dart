@@ -93,8 +93,14 @@ class _LoginScreenState extends State<LoginScreen> {
         permissions: ['publicProfile', 'email'],
       );
       final token = hasil.accessToken?.tokenString;
+      if (hasil.status == LoginStatus.cancelled) {
+        throw ApiException('Login Facebook dibatalkan');
+      }
       if (hasil.status != LoginStatus.success || token == null) {
-        throw ApiException('Login Facebook dibatalkan atau gagal');
+        throw ApiException(
+          'Login Facebook gagal. Pastikan App ID dan Client Token Facebook benar, '
+          'dan akunmu terdaftar sebagai tester di dashboard Meta.',
+        );
       }
       await AuthService.loginWithFacebook(token);
       await _masuk();

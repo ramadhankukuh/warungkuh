@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Nilai sementara. Ganti dengan ID asli dari Facebook for Developers,
-     lihat docs/setup-auth.md. -->
+     lihat docs/setup-auth.md. Tiga nilai diisi dari App Settings dashboard Meta:
+     - facebook_app_id: App ID (angka)
+     - facebook_client_token: Client Token (Advanced -> Security)
+     - fb_login_protocol_scheme: "fb" + App ID (mis. App ID 123456 -> fb123456) -->
 <resources>
     <string name="facebook_app_id">0</string>
     <string name="facebook_client_token">GANTI_CLIENT_TOKEN</string>
+    <string name="fb_login_protocol_scheme">fb0</string>
 </resources>
