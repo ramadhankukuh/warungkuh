@@ -105,7 +105,9 @@ export async function hitungOngkir(
         tarif: Number(d.cost ?? 0),
         etd: String(d.etd ?? ''),
       }))
-      .filter((d) => Number.isFinite(d.tarif) && d.tarif > 0);
+      // ponytail: sembunyikan layanan bersyarat berat (JTR<130, JTR>130, dst.)
+      // yang membingungkan dipilih; tambahkan filter layanan lain bila perlu.
+      .filter((d) => Number.isFinite(d.tarif) && d.tarif > 0 && !/[<>]/.test(d.layanan));
   };
   if (fresh) {
     const data = await ambil();
