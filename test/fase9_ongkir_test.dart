@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rasaloka_pos/api/api_client.dart';
+import 'package:rasaloka_pos/api/addresses_repository.dart';
 import 'package:rasaloka_pos/api/shipping_repository.dart';
 import 'package:rasaloka_pos/api/token_store.dart';
 import 'package:rasaloka_pos/models/cart.dart';
@@ -121,6 +122,61 @@ void main() {
     expect(prov.single.idApi, 12);
     expect(prov.single.dariApi, isTrue);
     expect(kota.single.label, 'JAWA TENGAH');
+  });
+
+  test('daftar & simpan alamat ter-map benar', () async {
+    final tokens = TokenStore();
+    await tokens.write('tok');
+    final bodies = <Map<String, dynamic>>[];
+    final repo = AddressRepository(
+      tokens: tokens,
+      client: ApiClient(
+        baseUrl: 'http://tes.local',
+        client: MockClient((req) async {
+          if (req.url.path == '/addresses') {
+            if (req.method == 'POST') {
+              bodies.add(jsonDecode(req.body) as Map<String, dynamic>);
+              return http.Response(jsonEncode({'id': 7, 'utama': true}), 201);
+            }
+            return http.Response(
+              jsonEncode({
+                'alamat': [
+                  {
+                    'id': 7,
+                    'nama': 'Rama',
+                    'telepon': '081234567890',
+                    'alamat': 'Jl. Melati No. 5',
+                    'destinationId': 5598,
+                    'destinationLabel': 'SEMARANG TENGAH, KOTA SEMARANG, JAWA TENGAH',
+                    'utama': true,
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          return http.Response(jsonEncode({'error': 'x'}), 404);
+        }),
+      ),
+    );
+    final daftar = await repo.daftar();
+    expect(daftar.single.id, 7);
+    expect(daftar.single.destinationId, 5598);
+    expect(daftar.single.utama, isTrue);
+    await repo.tambah(
+      const Alamat(
+        id: 0,
+        nama: 'Rama',
+        telepon: '081234567890',
+        alamat: 'Jl. Melati No. 5',
+        destinationId: 5598,
+        destinationLabel: 'SEMARANG TENGAH',
+        utama: false,
+      ),
+      jadiUtama: true,
+    );
+    expect(bodies.single['utama'], isTrue);
+    expect(bodies.single['destinationId'], 5598);
   });
 
   test('server gagal -> ApiException (screen fallback ke tarif lokal)', () async {

@@ -47,6 +47,7 @@ Konstanta `ORIGIN_DESTINATION_ID` = ID RajaOngkir outlet RasaLoka (UDINUS, Semar
 
 | Method & path | Body | Fungsi |
 |---|---|---|
+| `GET /addresses` / `POST /addresses` / `PUT /addresses/:id` | user | Alamat tersimpan (nama, telepon, alamat, `destinationId`+label kecamatan, `utama`). Alamat pertama otomatis utama; batas 20 |
 | `POST /orders` | `{items:[{produkId, qty}], destinationId, tujuanLabel, kurir, layanan, alamat, metode}` | Server hitung ulang harga/stok/ongkir; `kurir`+`layanan` = `kode`+`layanan` persis dari `/shipping/cost`; tulis `jual`+`detailjual` satu transaksi; kurangi stok; metode `midtrans` → buat Snap → `{pesanan, redirectUrl}` |
 | `GET /orders` | — | History belanja user (terbaru dulu) |
 | `GET /orders/:id` | — | Detail + data nota |
