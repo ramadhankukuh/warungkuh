@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { AppEnv } from './lib/auth';
 import admin from './routes/admin';
 import auth from './routes/auth';
+import legal from './routes/legal';
 import orders from './routes/orders';
 import payments from './routes/payments';
 import products from './routes/products';
@@ -15,6 +16,7 @@ app.route('/', auth);
 app.route('/', products);
 app.route('/shipping', shipping);
 app.route('/orders', orders);
+app.route('/', legal);
 app.route('/', payments);
 app.route('/admin', admin);
 

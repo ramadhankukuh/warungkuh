@@ -4,6 +4,13 @@ Cloudflare Workers + Hono. Semua JSON. Auth: header `Authorization: Bearer <JWT>
 Respons error: `{ "error": "pesan Indonesia" }` dengan status HTTP sesuai.
 Konstanta `ORIGIN_DESTINATION_ID` = ID RajaOngkir warung (Bandungrejo, Mranggen, Demak).
 
+## Legal (publik)
+
+| Method & path | Fungsi |
+|---|---|
+| `GET /legal/privacy` | Halaman HTML Kebijakan Privasi (syarat Live Meta) |
+| `GET /legal/data-deletion` | Halaman HTML instruksi penghapusan data (syarat Live Meta) |
+
 ## Auth (publik)
 
 | Method & path | Body | Fungsi |

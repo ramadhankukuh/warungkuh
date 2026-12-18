@@ -33,7 +33,11 @@ Nilai client ID / app ID **tidak boleh dikarang** — ikuti langkah ini pakai ak
    - Class name: `id.web.kuh.rasaloka.MainActivity`
    - Key hash: `0u70ey1HvtSFR6ZYqBh2aNiA224=` (debug keystore; APK release saat ini juga ditandatangani debug key — lihat bagian bawah)
 5. Produk **Facebook Login**: tambahkan dari dashboard (Add Product / Use cases) lalu **Settings** → aktifkan **Client OAuth Login** dan **Web OAuth Login** / **Login with the Facebook app** (setelan default biasanya sudah benar untuk Android).
-6. **Roles** (App Roles): selama app berstatus **Development**, hanya akun ber-role (Admin/Developer/Tester) yang bisa login. Tambahkan akunmu (Admin sudah otomatis) dan akun dosen/penguji sebagai **Tester**. Untuk membuka ke publik perlu App Review + Privacy Policy URL; untuk demo UAS cukup mode Development + akun tester.
+6. **App Mode Live**: ubah toggle **Development → Live** di toolbar dashboard. Syarat yang harus dilengkapi di **Settings → Basic**: ikon app, kategori, email kontak, App Domains, **Privacy Policy URL** dan **User Data Deletion URL** (boleh pakai halaman bawaan backend):
+   - `https://warungkuh-backend.kuhxcode.workers.dev/legal/privacy`
+   - `https://warungkuh-backend.kuhxcode.workers.dev/legal/data-deletion`
+
+   Di mode Live, akun umum bisa login karena app hanya meminta izin `public_profile` (tanpa App Review izin `email`; email akun Facebook jadi opsional/null). Tetap disarankan menambah akun penguji sebagai Tester bila ingin memakai izin tambahan.
 7. Isi `android/app/src/main/res/values/strings.xml` (3 nilai):
    ```xml
    <string name="facebook_app_id">APP_ID_DARI_META</string>
@@ -70,4 +74,4 @@ Ulang kalau ganti komputer atau buat release keystore sendiri:
 - [ ] Web client ID terisi di `backend/.dev.vars` (app ambil otomatis dari `GET /auth/config`; `--dart-define=GOOGLE_SERVER_CLIENT_ID` opsional)
 - [ ] Facebook App ID + Client Token terisi di `strings.xml` (+ `fb_login_protocol_scheme` = `fb<App ID>`)
 - [ ] Facebook App ID + App Secret terisi di `backend/.dev.vars` + di-push via `wrangler secret put`
-- [ ] Akun dosen/penguji ditambahkan sebagai tester Facebook (bila app masih Development)
+- [ ] App Mode Meta sudah **Live** (atau akun penguji ditambahkan sebagai Tester) — Privacy Policy URL + User Data Deletion URL pakai halaman `/legal/*` backend

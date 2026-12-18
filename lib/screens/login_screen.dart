@@ -114,9 +114,10 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      // Nama izin harus nama Graph API (public_profile), bukan publicProfile.
+      // Hanya minta public_profile: cukup untuk login di App Mode Live tanpa
+      // App Review izin email (email jadi opsional / null di database).
       final hasil = await FacebookAuth.instance.login(
-        permissions: ['public_profile', 'email'],
+        permissions: ['public_profile'],
       );
       final token = hasil.accessToken?.tokenString;
       if (hasil.status == LoginStatus.cancelled) {
@@ -128,7 +129,7 @@ class _LoginScreenState extends State<LoginScreen> {
         throw ApiException(
           'Login Facebook gagal'
           '${detail.isEmpty ? '' : ': $detail'}. '
-          'Pastikan akunmu terdaftar sebagai tester di dashboard Meta.',
+          'Pastikan aplikasi Meta sudah berstatus Live dan App ID/Client Token benar.',
         );
       }
       await AuthService.loginWithFacebook(token);
