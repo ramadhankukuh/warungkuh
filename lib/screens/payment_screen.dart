@@ -239,7 +239,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
         children: [
           const CheckoutAppBar(title: 'Checkout', step: 2),
           Expanded(
-            child: Center(
+            child: Align(
+              alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
                 child: SingleChildScrollView(

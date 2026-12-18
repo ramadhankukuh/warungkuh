@@ -315,7 +315,8 @@ class _ShippingScreenState extends State<ShippingScreen> {
         children: [
           const CheckoutAppBar(title: 'Checkout', step: 1),
           Expanded(
-            child: Center(
+            child: Align(
+              alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
                 child: SingleChildScrollView(
