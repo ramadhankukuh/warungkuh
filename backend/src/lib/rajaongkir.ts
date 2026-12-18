@@ -69,6 +69,7 @@ export async function cariDestinasi(
 }
 
 // POST /calculate/domestic-cost (form-urlencoded, berat gram).
+// `fresh` = lewati cache baca (tetap diisi ulang) untuk tarik ulang tarif.
 export async function hitungOngkir(
   apiKey: string,
   base: string,
@@ -76,8 +77,10 @@ export async function hitungOngkir(
   destination: number,
   weightGram: number,
   courier = 'jne:jnt:sicepat',
+  fresh = false,
 ): Promise<TarifOpsi[]> {
-  return cached(`cost|${origin}|${destination}|${weightGram}|${courier}`, async () => {
+  const key = `cost|${origin}|${destination}|${weightGram}|${courier}`;
+  const ambil = async (): Promise<TarifOpsi[]> => {
     const body = new URLSearchParams({
       origin: String(origin),
       destination: String(destination),
@@ -103,5 +106,11 @@ export async function hitungOngkir(
         etd: String(d.etd ?? ''),
       }))
       .filter((d) => Number.isFinite(d.tarif) && d.tarif > 0);
-  });
+  };
+  if (fresh) {
+    const data = await ambil();
+    cache.set(key, { at: Date.now(), data });
+    return data;
+  }
+  return cached(key, ambil);
 }

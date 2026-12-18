@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { getDb } from '../db';
 import type { AppEnv } from '../lib/auth';
 import { requireAuth } from '../lib/auth';
-import { envProxy, hitungOngkir } from '../lib/rajaongkir';
+import { envProxy, hitungOngkir, type TarifOpsi } from '../lib/rajaongkir';
 import { ongkirLokal } from '../lib/tarif-lokal';
 import { buatSnapTransaction } from '../lib/midtrans';
 
@@ -115,10 +115,24 @@ orders.post('/', requireAuth, async (c) => {
     }
     if (kurir != null && layanan != null) {
       const berat = Math.max(1, detail.reduce((n, d) => n + d.berat * d.qty, 0));
+      // Daftar layanan RajaOngkir kadang berubah di sisi mereka, jadi cocokkan
+      // tanpa peduli besar-kecil lalu tarik ulang tarif sekali sebelum menyerah.
+      const cari = (opsi: TarifOpsi[]) =>
+        opsi.find(
+          (o) =>
+            o.kode.toLowerCase() === kurir.toLowerCase() &&
+            o.layanan.toLowerCase() === layanan.toLowerCase(),
+        );
       try {
         const opsi = await hitungOngkir(apiKey, base, origin, paketTujuan, berat);
-        const pilih = opsi.find((o) => o.kode === kurir && o.layanan === layanan);
-        if (!pilih) return c.json({ error: 'Paket pengiriman tidak tersedia' }, 400);
+        let pilih = cari(opsi);
+        if (!pilih) {
+          const ulang = await hitungOngkir(apiKey, base, origin, paketTujuan, berat, undefined, true);
+          pilih = cari(ulang);
+        }
+        if (!pilih) {
+          return c.json({ error: 'Paket pengiriman tidak lagi tersedia, pilih paket lain' }, 400);
+        }
         ongkir = pilih.tarif;
         etd = pilih.etd || null;
       } catch {
