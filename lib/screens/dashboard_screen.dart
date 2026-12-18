@@ -98,7 +98,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return;
     }
     await Navigator.of(context).push<void>(
-      fadeRoute<void>(
+      MaterialPageRoute<void>(
         builder: (_) => ShippingScreen(
           cart: _cart,
           customerName: _profile?.nama ?? 'Konsumen',

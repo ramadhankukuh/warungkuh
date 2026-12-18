@@ -233,7 +233,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       backgroundColor: AppColors.paper,
       body: Column(
         children: [
-          const CheckoutAppBar(title: 'Pembayaran', step: 2),
+          const CheckoutAppBar(title: 'Checkout', step: 2),
           Expanded(
             child: Center(
               child: ConstrainedBox(

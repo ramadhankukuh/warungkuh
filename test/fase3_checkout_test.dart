@@ -37,8 +37,7 @@ void main() {
     await tester.tap(find.text('Total · 1 item'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Pengiriman'), findsOneWidget);
-    expect(find.text('Langkah 1 dari 2'), findsOneWidget);
+    expect(find.text('Checkout'), findsOneWidget);
     expect(find.textContaining('Total · ongkir Rp 5.000'), findsOneWidget);
 
     // Alamat kosong -> toast, tetap di layar pengiriman.
@@ -72,8 +71,7 @@ void main() {
 
     await tester.tap(find.text('Ke pembayaran'));
     await tester.pumpAndSettle();
-    expect(find.text('Pembayaran'), findsOneWidget);
-    expect(find.text('Langkah 2 dari 2'), findsOneWidget);
+    expect(find.text('Checkout'), findsOneWidget);
     expect(find.text('Transfer bank'), findsOneWidget);
     expect(find.text('1234 5678 90'), findsOneWidget);
 

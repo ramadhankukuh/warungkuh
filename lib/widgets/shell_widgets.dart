@@ -130,18 +130,6 @@ class CheckoutAppBar extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        'Langkah $step dari 2',
-                        style: AppText.captionStrong.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.mute,
-                        ),
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),

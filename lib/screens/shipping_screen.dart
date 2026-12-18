@@ -49,7 +49,11 @@ class _ShippingScreenState extends State<ShippingScreen> {
   @override
   void initState() {
     super.initState();
-    if (apiBaseUrl.isNotEmpty) _muatAlamat();
+    if (apiBaseUrl.isNotEmpty) {
+      // ponytail: tunda 300 ms = setelah transisi halaman (200 ms) selesai,
+      // supaya tarik alamat+tarif tidak bikin layar kedip saat masuk.
+      Future<void>.delayed(const Duration(milliseconds: 300), _muatAlamat);
+    }
   }
 
   /// Muat alamat tersimpan; alamat utama (urutan dari server) langsung dipakai.
@@ -255,7 +259,7 @@ class _ShippingScreenState extends State<ShippingScreen> {
       if (ambil) alamat = 'Ambil di warung, $kStoreAddress';
     }
     Navigator.of(context).push<void>(
-      fadeRoute<void>(
+      MaterialPageRoute<void>(
         builder: (_) => PaymentScreen(
           cart: widget.cart,
           customerName: widget.customerName,
@@ -279,7 +283,7 @@ class _ShippingScreenState extends State<ShippingScreen> {
       backgroundColor: AppColors.paper,
       body: Column(
         children: [
-          const CheckoutAppBar(title: 'Pengiriman', step: 1),
+          const CheckoutAppBar(title: 'Checkout', step: 1),
           Expanded(
             child: Center(
               child: ConstrainedBox(
@@ -294,21 +298,6 @@ class _ShippingScreenState extends State<ShippingScreen> {
                           alamat: _alamatPilih,
                           muat: _alamatMuat,
                           onTap: _pilihAlamat,
-                        ),
-                        const SizedBox(height: 4),
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          runSpacing: 4,
-                          children: [
-                            Text(
-                              _destApi != null
-                                  ? 'Tarif resmi RajaOngkir'
-                                  : '± ${_destLokal.jarakLabel} dari warung',
-                              style: AppText.caption,
-                            ),
-                          ],
                         ),
                         const SizedBox(height: 16),
                       ],
@@ -399,21 +388,9 @@ class _ShippingScreenState extends State<ShippingScreen> {
                       ),
                       ],
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Jenis paket',
-                              style: AppText.label.copyWith(color: AppColors.mute),
-                            ),
-                          ),
-                          if (apiBaseUrl.isNotEmpty && _destApi != null)
-                            AppIconButton(
-                              icon: Icons.refresh,
-                              semanticLabel: 'Cek ulang ongkir',
-                              onPressed: _muatTarif ? null : _muatOngkirApi,
-                            ),
-                        ],
+                      const Text(
+                        'Ekspedisi',
+                        style: AppText.label,
                       ),
                       const SizedBox(height: 8),
                       if (_muatTarif)
