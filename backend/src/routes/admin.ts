@@ -98,6 +98,72 @@ admin.delete('/products/:id', async (c) => {
   return c.json({ ok: true });
 });
 
+const STATUS_JUAL = [
+  'menunggu_bayar',
+  'menunggu_verifikasi',
+  'diproses',
+  'selesai',
+  'dibatalkan',
+  'kedaluwarsa',
+] as const;
+
+// Daftar pesanan untuk admin memproses (filter status opsional).
+admin.get('/orders', async (c) => {
+  const db = getDb(c.env);
+  const status = c.req.query('status') ?? '';
+  const args: Array<string | number> = [];
+  let where = '';
+  if ((STATUS_JUAL as readonly string[]).includes(status)) {
+    where = 'WHERE j.status = ?';
+    args.push(status);
+  }
+  const { rows } = await db.execute({
+    sql: `SELECT j.id, j.invoice, j.tanggal, j.total, j.status, j.metode, j.no_resi,
+                 j.kurir, j.layanan, j.tujuan_label, j.alamat, j.bukti_url,
+                 u.nama AS konsumen
+            FROM jual j
+            JOIN konsumen k ON k.id = j.konsumen_id
+            JOIN user u ON u.id = k.user_id
+            ${where} ORDER BY j.tanggal DESC, j.id DESC LIMIT 100`,
+    args,
+  });
+  return c.json({
+    pesanan: rows.map((r) => ({
+      id: Number(r.id),
+      invoice: String(r.invoice),
+      tanggal: String(r.tanggal),
+      konsumen: String(r.konsumen),
+      total: Number(r.total),
+      status: String(r.status),
+      metode: String(r.metode),
+      kurir: r.kurir == null ? null : String(r.kurir),
+      layanan: r.layanan == null ? null : String(r.layanan),
+      noResi: r.no_resi == null ? null : String(r.no_resi),
+      buktiAda: r.bukti_url != null,
+    })),
+  });
+});
+
+// Proses pesanan: ubah status + catat nomor resi (idempoten, aman diulang).
+admin.put('/orders/:id', async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id < 1) return c.json({ error: 'Pesanan tidak ditemukan' }, 404);
+  const b = await c.req.json<Record<string, unknown>>().catch(() => null);
+  const status = String(b?.status ?? '');
+  if (!(STATUS_JUAL as readonly string[]).includes(status)) {
+    return c.json({ error: 'Status tidak valid' }, 400);
+  }
+  const noResi = b?.noResi == null ? null : String(b.noResi).trim().slice(0, 40) || null;
+  const db = getDb(c.env);
+  const hasil = await db.execute({
+    sql: `UPDATE jual SET status = ?, no_resi = COALESCE(?, no_resi),
+          updated_at = datetime('now') WHERE id = ?`,
+    args: [status, noResi, id],
+  });
+  if (hasil.rowsAffected === 0) return c.json({ error: 'Pesanan tidak ditemukan' }, 404);
+  return c.json({ ok: true });
+});
+
 const SQL_LAPORAN =
   'SELECT j.invoice, j.tanggal, j.total, u.nama AS konsumen, j.metode, j.status ' +
   'FROM jual j ' +

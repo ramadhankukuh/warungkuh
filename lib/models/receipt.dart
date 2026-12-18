@@ -42,6 +42,9 @@ class ReceiptData {
   /// ID pesanan di backend (null bila dibuat di mode lokal).
   final int? orderId;
 
+  /// Nomor resi kurir (diisi admin saat pesanan diproses).
+  final String resi;
+
   const ReceiptData({
     required this.invoice,
     required this.time,
@@ -58,6 +61,7 @@ class ReceiptData {
     required this.status,
     this.proof = '',
     this.orderId,
+    this.resi = '',
   });
 
   bool get isCompleted => status == 'Selesai';

@@ -43,6 +43,40 @@ class AdminRepository {
 
   // ---- Konsumen & laporan ----
 
+  /// Daftar pesanan konsumen untuk diproses (filter status opsional).
+  Future<List<AdminPesanan>> pesanan({String? status}) async {
+    final token = await _token();
+    final q = status == null || status == 'semua' ? '' : '?status=$status';
+    final data = await _client.getJson('/admin/orders$q', token: token);
+    final list = (data['pesanan'] as List).cast<Map<String, dynamic>>();
+    return list
+        .map((j) => AdminPesanan(
+              id: (j['id'] as num).toInt(),
+              invoice: (j['invoice'] ?? '') as String,
+              tanggal: DateTime.tryParse((j['tanggal'] ?? '') as String) ??
+                  DateTime.now(),
+              konsumen: (j['konsumen'] ?? '') as String,
+              total: (j['total'] as num?)?.toInt() ?? 0,
+              status: (j['status'] ?? '') as String,
+              metode: (j['metode'] ?? '') as String,
+              kurir: (j['kurir'] ?? '') as String,
+              layanan: (j['layanan'] ?? '') as String,
+              noResi: (j['noResi'] ?? '') as String,
+              buktiAda: (j['buktiAda'] ?? false) as bool,
+            ))
+        .toList();
+  }
+
+  /// Proses pesanan: ubah status + catat nomor resi.
+  Future<void> prosesPesanan(int id,
+      {required String status, String? noResi}) async {
+    await _client.putJson(
+      '/admin/orders/$id',
+      {'status': status, if (noResi != null && noResi.isNotEmpty) 'noResi': noResi},
+      token: await _token(),
+    );
+  }
+
   Future<List<AdminCustomer>> customers() async {
     final data = await _client.getJson('/admin/customers', token: await _token());
     final list = (data['customers'] as List).cast<Map<String, dynamic>>();
@@ -105,6 +139,48 @@ class AdminRepository {
 
 String _tgl(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// Satu pesanan konsumen di antrean admin.
+class AdminPesanan {
+  const AdminPesanan({
+    required this.id,
+    required this.invoice,
+    required this.tanggal,
+    required this.konsumen,
+    required this.total,
+    required this.status,
+    required this.metode,
+    required this.kurir,
+    required this.layanan,
+    required this.noResi,
+    required this.buktiAda,
+  });
+
+  final int id;
+  final String invoice;
+  final DateTime tanggal;
+  final String konsumen;
+  final int total;
+
+  /// Kode status DB: menunggu_bayar/menunggu_verifikasi/diproses/selesai/...
+  final String status;
+  final String metode;
+  final String kurir;
+  final String layanan;
+  final String noResi;
+  final bool buktiAda;
+
+  String get statusLabel => switch (status) {
+        'menunggu_bayar' || 'menunggu_verifikasi' => 'Menunggu verifikasi',
+        'diproses' => 'Dalam pengiriman',
+        'selesai' => 'Selesai',
+        'dibatalkan' || 'kedaluwarsa' => 'Dibatalkan',
+        _ => status,
+      };
+
+  bool get selesai => status == 'selesai';
+  bool get dibatalkan => status == 'dibatalkan' || status == 'kedaluwarsa';
+}
 
 /// Field produk untuk POST/PUT admin.
 class ProductInput {

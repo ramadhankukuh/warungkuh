@@ -6,6 +6,7 @@ import '../models/receipt.dart';
 import '../models/transaction_store.dart';
 import '../theme/theme.dart';
 import '../utils/format.dart';
+import '../utils/launcher.dart';
 import '../widgets/common.dart';
 import 'nota_screen.dart';
 
@@ -204,6 +205,45 @@ class _HistoryCard extends StatelessWidget {
             style: AppText.body.copyWith(fontSize: 13, height: 1.45),
           ),
           const SizedBox(height: 10),
+          if (receipt.resi.isNotEmpty) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Resi ${receipt.resi}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.caption,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Semantics(
+                  button: true,
+                  label: 'Lacak paket resi ${receipt.resi}',
+                  excludeSemantics: true,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => openExternal(context, _urlLacak(receipt)),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Text(
+                          'Lacak Paket',
+                          style: AppText.captionStrong.copyWith(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.accent,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+          ],
           Row(
             children: [
               Expanded(
@@ -226,5 +266,18 @@ class _HistoryCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// Tautan pelacak resi kurir; kurir tak dikenal -> pencarian Google.
+  Uri _urlLacak(ReceiptData r) {
+    final kurir = r.shippingPackage.split('·').first.trim().toLowerCase();
+    final resi = Uri.encodeComponent(r.resi);
+    return switch (kurir) {
+      'jne' => Uri.https('www.jne.co.id', '/id/id/track_trace', {'awb': r.resi}),
+      'jnt' => Uri.https('www.jet.co.id', '/track'),
+      'sicepat' => Uri.https('sicepat.com', '/checkAwb/$resi'),
+      'wahana' => Uri.https('www.wahana.com', '/'),
+      _ => Uri.https('www.google.com', '/search', {'q': '$kurir lacak resi $resi'}),
+    };
   }
 }

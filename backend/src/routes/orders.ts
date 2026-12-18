@@ -35,6 +35,7 @@ function bentukPesanan(
     alamat: row.alamat == null ? null : String(row.alamat),
     metode: String(row.metode),
     status: String(row.status),
+    noResi: row.no_resi == null ? null : String(row.no_resi),
     buktiAda: row.bukti_url != null,
     lines,
   };

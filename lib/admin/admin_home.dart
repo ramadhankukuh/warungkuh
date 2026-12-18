@@ -13,12 +13,14 @@ import 'admin_widgets.dart';
 class AdminHomePage extends StatefulWidget {
   const AdminHomePage({
     super.key,
+    required this.onOpenOrders,
     required this.onOpenProducts,
     required this.onOpenCustomers,
     required this.onOpenReports,
     required this.onLogout,
   });
 
+  final VoidCallback onOpenOrders;
   final VoidCallback onOpenProducts;
   final VoidCallback onOpenCustomers;
   final ValueChanged<String> onOpenReports;
@@ -148,6 +150,12 @@ class _AdminHomePageState extends State<AdminHomePage> {
                       padding: EdgeInsets.zero,
                       child: Column(
                         children: [
+                          _ManageRow(
+                            icon: Icons.local_shipping_outlined,
+                            title: 'Proses pesanan',
+                            subtitle: 'Verifikasi bayar, kirim, selesai',
+                            onTap: widget.onOpenOrders,
+                          ),
                           _ManageRow(
                             icon: Icons.inventory_2_outlined,
                             title: 'Kelola produk',

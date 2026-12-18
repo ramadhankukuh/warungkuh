@@ -64,7 +64,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   int get _ongkir => widget.ongkir;
   int get _total => widget.cart.subtotal + _ongkir;
-  bool get _needsProof => _method != 'cod' && _method != 'midtrans';
+  bool get _needsProof => _method != 'midtrans';
 
   @override
   void dispose() {
@@ -141,7 +141,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
           cart: widget.cart,
           tujuanLabel: widget.tujuanLabel,
           alamat: widget.address,
-          metode: _method,
+      // QRIS manual tetap jalur transfer (bukti diunggah, diverifikasi admin).
+      metode: _method == 'midtrans' ? 'midtrans' : 'transfer',
           destinationId: widget.destinationId,
           paketLokalId: widget.paketLokalId,
           kurir: widget.kurir,
@@ -190,8 +191,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     // Jalur lokal (mode offline/demo tanpa server).
     final methodLabel = switch (_method) {
       'transfer' => 'Transfer BCA',
-      'qris' => 'QRIS',
-      _ => 'Bayar di tempat',
+      _ => 'QRIS',
     };
     final now = DateTime.now();
     final receipt = ReceiptData(
@@ -306,13 +306,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         trailing: 'QRIS · VA · e-wallet',
                         selected: _method == 'midtrans',
                         onTap: () => setState(() => _method = 'midtrans'),
-                      ),
-                      const SizedBox(height: 8),
-                      _MethodRow(
-                        title: 'Bayar di tempat',
-                        trailing: 'Tunai ke kurir',
-                        selected: _method == 'cod',
-                        onTap: () => setState(() => _method = 'cod'),
                       ),
                       const SizedBox(height: 12),
                       Text(

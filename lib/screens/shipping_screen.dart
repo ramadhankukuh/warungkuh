@@ -293,9 +293,7 @@ class _ShippingScreenState extends State<ShippingScreen> {
         children: [
           const CheckoutAppBar(title: 'Checkout', step: 1),
           Expanded(
-            child: _alamatMuat
-                ? const Center(child: CircularProgressIndicator())
-                : Center(
+            child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
                 child: SingleChildScrollView(
@@ -399,10 +397,9 @@ class _ShippingScreenState extends State<ShippingScreen> {
                       ],
                       const SizedBox(height: 12),
                       Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Expanded(
-                            child: Text('Ekspedisi', style: AppText.label),
-                          ),
+                          const Text('Ekspedisi', style: AppText.label),
                           Flexible(
                             child: Semantics(
                               label:
@@ -419,7 +416,7 @@ class _ShippingScreenState extends State<ShippingScreen> {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      if (_muatTarif)
+                      if (_muatTarif || (apiBaseUrl.isNotEmpty && _alamatMuat))
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 20),
                           child: Center(child: CircularProgressIndicator()),

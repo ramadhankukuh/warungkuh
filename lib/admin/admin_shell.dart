@@ -5,10 +5,11 @@ import '../services/auth_service.dart';
 import '../theme/theme.dart';
 import 'admin_customers.dart';
 import 'admin_home.dart';
+import 'admin_orders.dart';
 import 'admin_products.dart';
 import 'admin_reports.dart';
 
-/// Kerangka area admin: 4 tab (Beranda, Produk, Konsumen, Laporan).
+/// Kerangka area admin: 5 tab (Beranda, Pesanan, Produk, Konsumen, Laporan).
 class AdminShell extends StatefulWidget {
   const AdminShell({
     super.key,
@@ -29,6 +30,7 @@ class _AdminShellState extends State<AdminShell> {
 
   static const _navItems = <AppNavItem>[
     AppNavItem(icon: Icons.home_outlined, label: 'Beranda'),
+    AppNavItem(icon: Icons.local_shipping_outlined, label: 'Pesanan'),
     AppNavItem(icon: Icons.inventory_2_outlined, label: 'Produk'),
     AppNavItem(icon: Icons.people_outline, label: 'Konsumen'),
     AppNavItem(icon: Icons.bar_chart_outlined, label: 'Laporan'),
@@ -37,7 +39,7 @@ class _AdminShellState extends State<AdminShell> {
   void _openReports(String mode) {
     setState(() {
       _reportMode = mode;
-      _tab = 3;
+      _tab = 4;
     });
   }
 
@@ -81,18 +83,21 @@ class _AdminShellState extends State<AdminShell> {
   Widget _currentPage() {
     switch (_tab) {
       case 1:
-        return const AdminProductsPage();
+        return const AdminOrdersPage();
       case 2:
-        return const AdminCustomersPage();
+        return const AdminProductsPage();
       case 3:
+        return const AdminCustomersPage();
+      case 4:
         return AdminReportsPage(
           key: ValueKey('admin-report-$_reportMode'),
           initialMode: _reportMode,
         );
       default:
         return AdminHomePage(
-          onOpenProducts: () => setState(() => _tab = 1),
-          onOpenCustomers: () => setState(() => _tab = 2),
+          onOpenOrders: () => setState(() => _tab = 1),
+          onOpenProducts: () => setState(() => _tab = 2),
+          onOpenCustomers: () => setState(() => _tab = 3),
           onOpenReports: _openReports,
           onLogout: _logout,
         );

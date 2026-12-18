@@ -9,7 +9,7 @@ import '../widgets/alamat_sheets.dart';
 import '../widgets/common.dart';
 import 'login_screen.dart';
 
-/// 10. Tab Akun: profil singkat, form update user & password, logout.
+/// 10. Tab Akun: profil, alamat pengiriman, update user & password, logout.
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key, this.onProfileChanged});
 
@@ -20,16 +20,8 @@ class AccountPage extends StatefulWidget {
 }
 
 class _AccountPageState extends State<AccountPage> {
-  final _formKey = GlobalKey<FormState>();
-  final _user = TextEditingController();
-  final _pass = TextEditingController();
-  final _pass2 = TextEditingController();
-
   UserProfile? _profile;
   Alamat? _alamatUtama;
-  bool _obscure1 = true;
-  bool _obscure2 = true;
-  bool _busy = false;
 
   @override
   void initState() {
@@ -38,20 +30,11 @@ class _AccountPageState extends State<AccountPage> {
     if (apiBaseUrl.isNotEmpty) _muatAlamatUtama();
   }
 
-  @override
-  void dispose() {
-    _user.dispose();
-    _pass.dispose();
-    _pass2.dispose();
-    super.dispose();
-  }
-
   Future<void> _loadProfile() async {
     final p = await AuthService.profile();
     if (!mounted) return;
     setState(() {
       _profile = p;
-      _user.text = p.username;
     });
   }
 
@@ -89,39 +72,26 @@ class _AccountPageState extends State<AccountPage> {
     _muatAlamatUtama();
   }
 
-  Future<void> _update() async {
-    if (_busy) return;
-    if (!_formKey.currentState!.validate()) return;
-    setState(() => _busy = true);
-    try {
-      await AuthService.updateCredentials(
-        username: _user.text.trim(),
-        password: _pass.text.isEmpty ? null : _pass.text,
-      );
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      showPillToast(context, e.message);
-      return;
+  /// Buka form update user & password di dalam sheet.
+  Future<void> _bukaFormUser() async {
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: AppColors.paper,
+      barrierColor: AppColors.scrim,
+      isScrollControlled: true,
+      sheetAnimationStyle: kSheetAnimationStyle,
+      constraints: const BoxConstraints(maxWidth: 448),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.sheet),
+        ),
+      ),
+      builder: (ctx) => const _FormUserSheet(),
+    );
+    if (ok == true && mounted) {
+      widget.onProfileChanged?.call();
+      _loadProfile();
     }
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _pass.clear();
-      _pass2.clear();
-    });
-    showPillToast(context, 'User & password berhasil diperbarui');
-    widget.onProfileChanged?.call();
-    await _loadProfile();
-  }
-
-  void _cancel() {
-    setState(() {
-      _user.text = _profile?.username ?? '';
-      _pass.clear();
-      _pass2.clear();
-    });
-    _formKey.currentState?.reset();
   }
 
   Future<void> _logout() async {
@@ -237,114 +207,17 @@ class _AccountPageState extends State<AccountPage> {
                 const SizedBox(height: 24),
               ],
               Text(
-                'Update user & password',
+                'Keamanan akun',
                 style: AppText.label.copyWith(color: AppColors.mute),
               ),
               const SizedBox(height: 10),
-              Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AppField(
-                      label: 'Username',
-                      controller: _user,
-                      autocorrect: false,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.username],
-                      validator: (v) {
-                        final t = v?.trim() ?? '';
-                        if (t.length < 3) {
-                          return 'Username minimal 3 karakter';
-                        }
-                        if (t.contains(' ')) return 'Username tanpa spasi';
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    AppField(
-                      label: 'Password baru',
-                      controller: _pass,
-                      obscureText: _obscure1,
-                      textInputAction: TextInputAction.next,
-                      autocorrect: false,
-                      helperText:
-                          'Kosongkan bila tidak ingin ganti password (minimal 6 karakter).',
-                      suffix: IconButton(
-                        tooltip: _obscure1
-                            ? 'Tampilkan password'
-                            : 'Sembunyikan password',
-                        icon: Icon(
-                          _obscure1
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                          size: 20,
-                          color: AppColors.mute,
-                        ),
-                        onPressed: () => setState(() => _obscure1 = !_obscure1),
-                      ),
-                      validator: (v) {
-                        // Kosong = biarkan password lama.
-                        if (v != null && v.isNotEmpty && v.length < 6) {
-                          return 'Password minimal 6 karakter';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    AppField(
-                      label: 'Ulangi password',
-                      controller: _pass2,
-                      obscureText: _obscure2,
-                      textInputAction: TextInputAction.done,
-                      autocorrect: false,
-                      onFieldSubmitted: (_) => _update(),
-                      suffix: IconButton(
-                        tooltip: _obscure2
-                            ? 'Tampilkan ulangi password'
-                            : 'Sembunyikan ulangi password',
-                        icon: Icon(
-                          _obscure2
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                          size: 20,
-                          color: AppColors.mute,
-                        ),
-                        onPressed: () => setState(() => _obscure2 = !_obscure2),
-                      ),
-                      validator: (v) {
-                        if (_pass.text.isEmpty) return null;
-                        if (v == null || v.isEmpty) {
-                          return 'Ulangi password wajib diisi';
-                        }
-                        if (v != _pass.text) {
-                          return 'Password tidak sama';
-                        }
-                        return null;
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 22),
-              Row(
-                children: [
-                  Expanded(
-                    child: AppButton(
-                      label: 'Batal',
-                      variant: AppButtonVariant.outline,
-                      onPressed: _busy ? null : _cancel,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: AppButton(
-                      label: 'Simpan',
-                      loading: _busy,
-                      onPressed: _update,
-                    ),
-                  ),
-                ],
+              _MenuRow(
+                icon: Icons.manage_accounts_outlined,
+                title: 'Update user & password',
+                subtitle: username.isEmpty
+                    ? 'Ganti username dan password'
+                    : 'Username: $username',
+                onTap: _bukaFormUser,
               ),
               const SizedBox(height: 28),
               Container(height: 1, color: AppColors.line),
@@ -365,16 +238,16 @@ class _AccountPageState extends State<AccountPage> {
                         children: [
                           const Icon(
                             Icons.logout,
-                            size: 20,
+                            size: 22,
                             color: AppColors.danger,
                           ),
-                          const SizedBox(width: 12),
-                          Text(
-                            'Logout',
-                            style: AppText.bodyStrong.copyWith(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.danger,
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Text(
+                              'Logout',
+                              style: AppText.bodyStrong.copyWith(
+                                color: AppColors.danger,
+                              ),
                             ),
                           ),
                         ],
@@ -384,6 +257,275 @@ class _AccountPageState extends State<AccountPage> {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Baris menu gaya kartu (sama seperti AlamatCard).
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: title,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Material(
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.input),
+          side: const BorderSide(color: AppColors.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Icon(icon, size: 22, color: AppColors.accent),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          style: AppText.bodyStrong.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.caption,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(
+                    Icons.keyboard_arrow_right,
+                    size: 18,
+                    color: AppColors.mute,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Sheet update user & password (password opsional).
+class _FormUserSheet extends StatefulWidget {
+  const _FormUserSheet();
+
+  @override
+  State<_FormUserSheet> createState() => _FormUserSheetState();
+}
+
+class _FormUserSheetState extends State<_FormUserSheet> {
+  final _formKey = GlobalKey<FormState>();
+  final TextEditingController _user = TextEditingController();
+  final _pass = TextEditingController();
+  final _pass2 = TextEditingController();
+  bool _obscure1 = true;
+  bool _obscure2 = true;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _isiProfile();
+  }
+
+  Future<void> _isiProfile() async {
+    final p = await AuthService.profile();
+    if (!mounted) return;
+    setState(() => _user.text = p.username);
+  }
+
+  @override
+  void dispose() {
+    _user.dispose();
+    _pass.dispose();
+    _pass2.dispose();
+    super.dispose();
+  }
+
+  Future<void> _update() async {
+    if (_busy) return;
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _busy = true);
+    try {
+      await AuthService.updateCredentials(
+        username: _user.text.trim(),
+        password: _pass.text.isEmpty ? null : _pass.text,
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      showPillToast(context, e.message);
+      return;
+    }
+    if (!mounted) return;
+    showPillToast(context, 'User & password berhasil diperbarui');
+    Navigator.of(context).pop(true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+          child: Form(
+            key: _formKey,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  alignment: Alignment.center,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: AppColors.inputBorder,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const Text('Update User & Password', style: AppText.h3),
+                const SizedBox(height: 14),
+                AppField(
+                  label: 'Username',
+                  controller: _user,
+                  autocorrect: false,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.username],
+                  validator: (v) {
+                    final t = v?.trim() ?? '';
+                    if (t.length < 3) {
+                      return 'Username minimal 3 karakter';
+                    }
+                    if (t.contains(' ')) return 'Username tanpa spasi';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 14),
+                AppField(
+                  label: 'Password baru',
+                  controller: _pass,
+                  obscureText: _obscure1,
+                  textInputAction: TextInputAction.next,
+                  autocorrect: false,
+                  helperText:
+                      'Kosongkan bila tidak ingin ganti password (minimal 6 karakter).',
+                  suffix: IconButton(
+                    tooltip: _obscure1
+                        ? 'Tampilkan password'
+                        : 'Sembunyikan password',
+                    icon: Icon(
+                      _obscure1
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      size: 20,
+                      color: AppColors.mute,
+                    ),
+                    onPressed: () => setState(() => _obscure1 = !_obscure1),
+                  ),
+                  validator: (v) {
+                    // Kosong = biarkan password lama.
+                    if (v != null && v.isNotEmpty && v.length < 6) {
+                      return 'Password minimal 6 karakter';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 14),
+                AppField(
+                  label: 'Ulangi password',
+                  controller: _pass2,
+                  obscureText: _obscure2,
+                  textInputAction: TextInputAction.done,
+                  autocorrect: false,
+                  onFieldSubmitted: (_) => _update(),
+                  suffix: IconButton(
+                    tooltip: _obscure2
+                        ? 'Tampilkan ulangi password'
+                        : 'Sembunyikan ulangi password',
+                    icon: Icon(
+                      _obscure2
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      size: 20,
+                      color: AppColors.mute,
+                    ),
+                    onPressed: () => setState(() => _obscure2 = !_obscure2),
+                  ),
+                  validator: (v) {
+                    if (_pass.text.isEmpty) return null;
+                    if (v == null || v.isEmpty) {
+                      return 'Ulangi password wajib diisi';
+                    }
+                    if (v != _pass.text) {
+                      return 'Password tidak sama';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppButton(
+                        label: 'Batal',
+                        variant: AppButtonVariant.outline,
+                        onPressed: _busy
+                            ? null
+                            : () => Navigator.of(context).pop(false),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: AppButton(
+                        label: 'Simpan',
+                        loading: _busy,
+                        onPressed: _update,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

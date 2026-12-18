@@ -106,17 +106,17 @@ class OrderRepository {
       destination: (j['tujuanLabel'] ?? '') as String,
       address: (j['alamat'] ?? '') as String,
       method: switch ((j['metode'] ?? '') as String) {
-        'cod' => 'Bayar di tempat',
         'midtrans' => 'Bayar online',
         _ => 'Transfer BCA',
       },
       status: switch ((j['status'] ?? '') as String) {
-        'diproses' => 'Diproses',
+        'diproses' => 'Dalam pengiriman',
         'selesai' => 'Selesai',
         'dibatalkan' || 'kedaluwarsa' => 'Dibatalkan',
         _ => 'Menunggu verifikasi',
       },
       proof: j['buktiAda'] == true ? 'terunggah' : '',
+      resi: (j['noResi'] ?? '') as String,
     );
   }
 }

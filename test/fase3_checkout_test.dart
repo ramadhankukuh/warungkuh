@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rasaloka_pos/screens/dashboard_screen.dart';
 import 'package:rasaloka_pos/theme/theme.dart';
@@ -81,20 +84,20 @@ void main() {
     expect(find.text('Unggah foto bukti pembayaran dulu.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
 
-    // Pilih Bayar di tempat lalu konfirmasi.
-    await tester.ensureVisible(find.text('Bayar di tempat'));
-    await tester.tap(find.text('Bayar di tempat'));
+    // Pilih QRIS lalu unggah bukti (image_picker pakai fake platform).
+    ImagePickerPlatform.instance = _BuktiPickerFake();
+    await tester.ensureVisible(find.text('QRIS'));
+    await tester.tap(find.text('QRIS'));
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Tidak perlu unggah bukti'),
-      findsOneWidget,
-    );
+    await tester.ensureVisible(find.text('Dari galeri'));
+    await tester.tap(find.text('Dari galeri'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Konfirmasi pembayaran'));
     await tester.pumpAndSettle();
     expect(find.text('Pesanan diterima'), findsOneWidget);
-    expect(find.text('Bayar di tempat'), findsOneWidget);
-    expect(find.text('Diproses'), findsOneWidget);
+    expect(find.text('QRIS'), findsOneWidget);
+    expect(find.text('Menunggu verifikasi'), findsOneWidget);
     expect(find.text('Ongkir · Ambil di warung'), findsOneWidget);
     expect(find.text('Gratis'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -115,7 +118,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Nota'), findsOneWidget);
     expect(find.text('Pesanan diterima'), findsNothing);
-    expect(find.text('Bayar di tempat'), findsOneWidget);
+    expect(find.text('QRIS'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+/// Fake image_picker: kembalikan gambar kecil dari memori.
+class _BuktiPickerFake extends ImagePickerPlatform {
+  @override
+  Future<XFile?> getImageFromSource({
+    required ImageSource source,
+    ImagePickerOptions options = const ImagePickerOptions(),
+  }) async =>
+      XFile.fromData(
+        Uint8List.fromList(List<int>.filled(64, 1)),
+        name: 'bukti.jpg',
+        mimeType: 'image/jpeg',
+      );
 }
