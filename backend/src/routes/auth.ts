@@ -1,7 +1,5 @@
 import { Hono, type Context } from 'hono';
 import { getDb } from '../db';
-import type { FacebookProfile } from '../lib/facebook';
-import { getFacebookProfile } from '../lib/facebook';
 import type { GoogleClaims } from '../lib/google';
 import { verifyGoogleIdToken } from '../lib/google';
 import type { AppEnv } from '../lib/auth';
@@ -41,7 +39,7 @@ async function buatUserKonsumen(
     username: string | null;
     email: string | null;
     passwordHash: string | null;
-    provider: 'local' | 'google' | 'facebook';
+    provider: 'local' | 'google';
     providerId: string | null;
     fotoUrl: string | null;
   },
@@ -70,7 +68,7 @@ async function buatUserKonsumen(
 // cek email bentrok lalu buat akun baru. Kembalikan {token, user} bila sukses.
 async function masukSosial(
   c: Context<AppEnv>,
-  provider: 'google' | 'facebook',
+  provider: 'google',
   data: { providerId: string; nama: string; email: string | null; fotoUrl: string | null },
 ) {
   const db = getDb(c.env);
@@ -128,28 +126,6 @@ auth.post('/auth/google', async (c) => {
     nama: claims.name ?? 'Pengguna Google',
     email: claims.email ?? null,
     fotoUrl: claims.picture ?? null,
-  });
-});
-
-// Login Facebook: access token dikirim klien, diverifikasi via Graph API.
-auth.post('/auth/facebook', async (c) => {
-  const body = await c.req.json<{ accessToken?: string }>().catch(() => null);
-  const accessToken = body?.accessToken ?? '';
-  if (!accessToken) return c.json({ error: 'Token Facebook wajib diisi' }, 400);
-  if (!c.env.FACEBOOK_APP_ID || !c.env.FACEBOOK_APP_SECRET) {
-    return c.json({ error: 'Login Facebook belum dikonfigurasi di server' }, 500);
-  }
-  const profil: FacebookProfile | null = await getFacebookProfile(
-    accessToken,
-    c.env.FACEBOOK_APP_ID,
-    c.env.FACEBOOK_APP_SECRET,
-  );
-  if (!profil) return c.json({ error: 'Token Facebook tidak valid' }, 401);
-  return masukSosial(c, 'facebook', {
-    providerId: profil.id,
-    nama: profil.name ?? 'Pengguna Facebook',
-    email: profil.email ?? null,
-    fotoUrl: null,
   });
 });
 

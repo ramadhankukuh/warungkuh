@@ -8,8 +8,8 @@ Konstanta `ORIGIN_DESTINATION_ID` = ID RajaOngkir warung (Bandungrejo, Mranggen,
 
 | Method & path | Fungsi |
 |---|---|
-| `GET /legal/privacy` | Halaman HTML Kebijakan Privasi (syarat Live Meta) |
-| `GET /legal/data-deletion` | Halaman HTML instruksi penghapusan data (syarat Live Meta) |
+| `GET /legal/privacy` | Halaman HTML Kebijakan Privasi |
+| `GET /legal/data-deletion` | Halaman HTML instruksi penghapusan data |
 
 ## Auth (publik)
 
@@ -19,7 +19,6 @@ Konstanta `ORIGIN_DESTINATION_ID` = ID RajaOngkir warung (Bandungrejo, Mranggen,
 | `POST /auth/register` | `{nama, username, password}` | Buat `user` (role konsumen) + baris `konsumen`. Password di-hash PBKDF2. |
 | `POST /auth/login` | `{username, password}` | Verifikasi hash → `{token, user}` |
 | `POST /auth/google` | `{idToken}` | Verifikasi JWKS Google (`aud`=GOOGLE_CLIENT_ID, `iss`, `exp`) → upsert `provider='google'` → `{token, user}` |
-| `POST /auth/facebook` | `{accessToken}` | Validasi `debug_token` + ambil `/me` → upsert `provider='facebook'` → `{token, user}` |
 
 ## Profil (user)
 
@@ -70,4 +69,4 @@ Konstanta `ORIGIN_DESTINATION_ID` = ID RajaOngkir warung (Bandungrejo, Mranggen,
 
 ## Konfigurasi (`backend/.dev.vars` / `wrangler secret put`)
 
-`TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `JWT_SECRET`, `GOOGLE_CLIENT_ID`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, `RAJAONGKIR_API_KEY`, `RAJAONGKIR_BASE_URL`, `ORIGIN_DESTINATION_ID`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION=false`, `ADMIN_SEED_PASSWORD`. Template: `backend/.dev.vars.example`.
+`TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `JWT_SECRET`, `GOOGLE_CLIENT_ID`, `RAJAONGKIR_API_KEY`, `RAJAONGKIR_BASE_URL`, `ORIGIN_DESTINATION_ID`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION=false`, `ADMIN_SEED_PASSWORD`. Template: `backend/.dev.vars.example`.

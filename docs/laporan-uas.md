@@ -46,7 +46,7 @@ dan relasi di [`docs/erd.md`](erd.md). Seed: 6 produk WarungKuh + 1 akun admin
 **Aplikasi**
 1. Database MySQL/PostgreSQL di-hosting → Turso (libSQL/SQLite) via backend ✅
 2. Splash screen logo + teks selamat datang Warung Ajib ✅
-3. Login tabel `user` + register + login Google/Facebook (diverifikasi server) ✅
+3. Login tabel `user` + register + login Google (diverifikasi server) ✅
 4. Dashboard produk dari database ✅
 5. Menu pojok kanan atas: Call Center, SMS Center, Maps, Update User & Password, Logout ✅
 6. Tap nama produk → deskripsi ✅
@@ -65,7 +65,7 @@ dan relasi di [`docs/erd.md`](erd.md). Seed: 6 produk WarungKuh + 1 akun admin
 
 Flutter (Dart), Cloudflare Workers + Hono, `@libsql/client` + Turso, JWT HS256 +
 PBKDF2, RajaOngkir (Komerce), Midtrans Snap sandbox, `pdf`/`printing` (nota & laporan),
-`excel` (export), `image_picker` (bukti), `google_sign_in` + `flutter_facebook_auth`.
+`excel` (export), `image_picker` (bukti), `google_sign_in`.
 
 ## 7. Pengujian
 
@@ -76,7 +76,7 @@ PBKDF2, RajaOngkir (Komerce), Midtrans Snap sandbox, `pdf`/`printing` (nota & la
 ## 8. Setup & Build
 
 1. `cd backend`: isi `.dev.vars` (lihat `.dev.vars.example`), jalankan migrasi, `npx wrangler dev` / `deploy`.
-2. Panduan kredensial Google/Facebook: [`docs/setup-auth.md`](setup-auth.md).
+2. Panduan kredensial Google: [`docs/setup-auth.md`](setup-auth.md).
 3. `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8787` (emulator).
 4. APK release: `flutter build apk --release --dart-define=API_BASE_URL=https://<backend>`.
 

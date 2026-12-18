@@ -26,7 +26,7 @@
 | 5 | 2026-12-17 | Aksesibilitas (label semantik, kontras), motion, pemolesan UI |
 | 6 | 2026-12-18 | Backend Workers+Hono, database Turso, migrasi, katalog dari API |
 | 7 | 2026-12-18 | Auth lokal di backend: PBKDF2 + JWT, register/login, update akun, guard admin |
-| 8 | 2026-12-18 | Login Google & Facebook (token diverifikasi di server) |
+| 8 | 2026-12-18 | Login Google (token diverifikasi di server; Facebook dihapus) |
 | 9 | 2026-12-18 | Ongkir RajaOngkir: cari tujuan, opsi kurir/layanan, ETD; tabel lokal jadi fallback |
 | 10 | 2026-12-18 | Pesanan dari backend, history belanja, upload bukti, nota PDF nyata |
 | 11 | 2026-12-18 | Midtrans sandbox: Snap, webhook terverifikasi signature, stok dikembalikan bila batal |
@@ -55,7 +55,7 @@ Tunjukkan bagian aplikasi yang memakainya (sebut file, mis. `lib/...`).
 
 - **Database hosting (Turso/libSQL)**: skema `user, konsumen, produk, jual, detailjual` di `backend/migrations/001_init.sql`; klien `backend/src/db.ts`.
 - **Splash screen**: logo + teks selamat datang Warung Ajib (`lib/screens/splash_screen.dart`).
-- **Login tabel user + register + Google/Facebook**: `lib/screens/login_screen.dart`, `backend/src/routes/auth.ts`; token sosial diverifikasi server (bukan dipercaya).
+- **Login tabel user + register + Google**: `lib/screens/login_screen.dart`, `backend/src/routes/auth.ts`; token sosial diverifikasi server (bukan dipercaya).
 - **Dashboard produk dari DB**: `lib/screens/dashboard_screen.dart` + `lib/api/products_repository.dart`; offline → fallback `kProducts`.
 - **Menu pojok kanan atas**: Call Center, SMS, Maps, Update User & Password, Logout (`lib/screens/dashboard_screen.dart`).
 - **Tap nama → deskripsi; tap gambar → total; tap total → checkout**: `lib/widgets/product_detail_sheet.dart`, `lib/screens/shipping_screen.dart`, `lib/screens/payment_screen.dart`.

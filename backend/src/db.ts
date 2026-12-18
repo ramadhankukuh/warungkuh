@@ -5,8 +5,6 @@ export interface EnvBindings {
   TURSO_AUTH_TOKEN: string;
   JWT_SECRET: string;
   GOOGLE_CLIENT_ID?: string;    // client Web (audience ID token)
-  FACEBOOK_APP_ID?: string;
-  FACEBOOK_APP_SECRET?: string;
   RAJAONGKIR_API_KEY?: string;
   RAJAONGKIR_BASE_URL?: string;
   ORIGIN_DESTINATION_ID?: string;

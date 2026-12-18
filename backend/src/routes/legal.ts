@@ -43,7 +43,7 @@ legal.get('/legal/privacy', (c) =>
 
     <h2>Data yang dikumpulkan</h2>
     <ul>
-      <li>Nama dan alamat email dari akun Google atau Facebook yang kamu pakai untuk masuk.</li>
+      <li>Nama dan alamat email dari akun Google yang kamu pakai untuk masuk.</li>
       <li>Nama pengguna (username) dan kata sandi terenkripsi (untuk akun lokal).</li>
       <li>Nomor telepon dan alamat pengiriman yang kamu isi saat memesan.</li>
       <li>Riwayat pesanan, rincian barang, ongkos kirim, dan bukti pembayaran.</li>
@@ -89,7 +89,7 @@ legal.get('/legal/data-deletion', (c) =>
     <h2>Cara mengajukan</h2>
     <ol>
       <li>Hubungi pengelola Warung Ajib lewat menu <strong>Call Center</strong> atau <strong>SMS Center</strong> di aplikasi WarungKuh, atau datang langsung ke warung di <strong>Bandungrejo, Mranggen, Demak</strong>.</li>
-      <li>Sebutkan nama akun/username atau akun Google/Facebook yang kamu pakai.</li>
+      <li>Sebutkan nama akun/username atau akun Google yang kamu pakai.</li>
       <li>Permintaan akan diproses paling lambat 7 hari kerja.</li>
     </ol>
 

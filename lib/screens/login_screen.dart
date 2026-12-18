@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../admin/admin_shell.dart';
@@ -10,7 +9,7 @@ import '../theme/theme.dart';
 import '../widgets/common.dart';
 import 'dashboard_screen.dart';
 
-/// 02. Login & daftar dengan segmented control dan opsi Google/Facebook (UI).
+/// 02. Login & daftar dengan segmented control dan opsi Google (UI).
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.startInRegister = false});
 
@@ -106,48 +105,6 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       setState(() => _busy = false);
       _toast('Login Google dibatalkan atau gagal');
-    }
-  }
-
-  /// Login Facebook: kirim access token ke backend untuk diverifikasi.
-  Future<void> _loginFacebook() async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      // Hanya minta public_profile: cukup untuk login di App Mode Live tanpa
-      // App Review izin email (email jadi opsional / null di database).
-      final hasil = await FacebookAuth.instance.login(
-        permissions: ['public_profile'],
-      );
-      final token = hasil.accessToken?.tokenString;
-      if (hasil.status == LoginStatus.cancelled) {
-        throw ApiException('Login Facebook dibatalkan');
-      }
-      if (hasil.status != LoginStatus.success || token == null) {
-        final detail = (hasil.message ?? '').trim();
-        debugPrint('Login Facebook gagal: $detail');
-        throw ApiException(
-          'Login Facebook gagal'
-          '${detail.isEmpty ? '' : ': $detail'}. '
-          'Pastikan aplikasi Meta sudah berstatus Live dan App ID/Client Token benar.',
-        );
-      }
-      await AuthService.loginWithFacebook(token);
-      await _masuk();
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      _toast(e.message);
-    } on PlatformException catch (e) {
-      debugPrint('PlatformException Facebook: ${e.code} ${e.message}');
-      if (!mounted) return;
-      setState(() => _busy = false);
-      _toast('Login Facebook gagal (${e.code})'
-          '${e.message == null || e.message!.isEmpty ? '' : ': ${e.message}'}');
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      _toast('Login Facebook belum siap (lihat docs/setup-auth.md)');
     }
   }
 
@@ -379,12 +336,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         badge: 'G',
                         label: 'Lanjut dengan Google',
                         onTap: _loginGoogle,
-                      ),
-                      const SizedBox(height: 12),
-                      _SocialButton(
-                        badge: 'f',
-                        label: 'Lanjut dengan Facebook',
-                        onTap: _loginFacebook,
                       ),
                       const Spacer(),
                       Wrap(

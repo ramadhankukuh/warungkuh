@@ -47,31 +47,6 @@ void main() {
     expect((await repo.profile()).nama, 'Budi Google');
   });
 
-  test('loginWithFacebook: kirim accessToken, token sesi tersimpan', () async {
-    SharedPreferences.setMockInitialValues({});
-    final paths = <String>[];
-    final bodies = <Map<String, dynamic>>[];
-    final repo = AuthRepository(
-      client: ApiClient(
-        baseUrl: 'http://tes.local',
-        client: MockClient((req) async {
-          paths.add(req.url.path);
-          bodies.add(jsonDecode(req.body) as Map<String, dynamic>);
-          return http.Response(
-            jsonEncode({
-              'token': 'tok-fb',
-              'user': userJson(10, 'Sari FB', 'facebook'),
-            }),
-            200,
-          );
-        }),
-      ),
-    );
-    expect(await repo.loginWithFacebook('fb-token'), isTrue);
-    expect(paths.single, '/auth/facebook');
-    expect(bodies.single['accessToken'], 'fb-token');
-  });
-
   test('googleClientId: fallback ambil dari GET /auth/config bila dart-define kosong', () async {
     SharedPreferences.setMockInitialValues({});
     final paths = <String>[];

@@ -33,9 +33,6 @@ class AuthService {
   static Future<bool> loginWithGoogle(String idToken) =>
       _r.loginWithGoogle(idToken);
 
-  static Future<bool> loginWithFacebook(String accessToken) =>
-      _r.loginWithFacebook(accessToken);
-
   static Future<bool> isLoggedIn() => _r.isLoggedIn();
 
   static Future<String> role() => _r.role();
