@@ -164,6 +164,7 @@ class _HistoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final summary = receipt.lines.map((l) => '${l.name} ×${l.qty}').join(', ');
     final ok = receipt.isCompleted;
+    final cancelled = receipt.isCancelled;
     return AppCard(
       padding: const EdgeInsets.all(14),
       onTap: () => Navigator.of(context).push<void>(
@@ -192,8 +193,14 @@ class _HistoryCard extends StatelessWidget {
               const SizedBox(width: 8),
               StatusBadge(
                 label: receipt.status,
-                foreground: ok ? AppColors.success : AppColors.accentText,
-                background: ok ? AppColors.successSoft : AppColors.accentSoft,
+                foreground: ok
+                    ? AppColors.success
+                    : (cancelled ? AppColors.danger : AppColors.accentText),
+                background: ok
+                    ? AppColors.successSoft
+                    : (cancelled
+                        ? AppColors.dangerSoft
+                        : AppColors.accentSoft),
               ),
             ],
           ),
@@ -204,6 +211,16 @@ class _HistoryCard extends StatelessWidget {
             summary,
             style: AppText.body.copyWith(fontSize: 13, height: 1.45),
           ),
+          if (receipt.pengiriman != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              receipt.pengiriman!.detail,
+              style: AppText.caption.copyWith(
+                fontSize: 12,
+                color: AppColors.accentText,
+              ),
+            ),
+          ],
           const SizedBox(height: 10),
           if (receipt.resi.isNotEmpty) ...[
             Row(

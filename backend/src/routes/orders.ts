@@ -5,6 +5,8 @@ import { requireAuth } from '../lib/auth';
 import { envProxy, hitungOngkir, type TarifOpsi } from '../lib/rajaongkir';
 import { ongkirLokal } from '../lib/tarif-lokal';
 import { buatSnapTransaction } from '../lib/midtrans';
+import { prefixInvoice } from '../lib/invoice';
+import { simulasiPengiriman, sinkronSimulasi } from '../lib/pengiriman';
 
 const orders = new Hono<AppEnv>();
 
@@ -20,6 +22,9 @@ function bentukPesanan(
   row: Record<string, unknown>,
   lines: Array<Record<string, unknown>>,
 ) {
+  const status = String(row.status);
+  const kurir = row.kurir == null ? null : String(row.kurir);
+  const dikirimAt = row.dikirim_at == null ? null : String(row.dikirim_at);
   return {
     id: Number(row.id),
     invoice: String(row.invoice),
@@ -28,15 +33,20 @@ function bentukPesanan(
     subtotal: Number(row.subtotal),
     ongkir: Number(row.ongkir),
     total: Number(row.total),
-    kurir: row.kurir == null ? null : String(row.kurir),
+    kurir,
     layanan: row.layanan == null ? null : String(row.layanan),
     etd: row.etd == null ? null : String(row.etd),
     tujuanLabel: row.tujuan_label == null ? null : String(row.tujuan_label),
     alamat: row.alamat == null ? null : String(row.alamat),
     metode: String(row.metode),
-    status: String(row.status),
+    kanalBayar: row.payment_type == null ? null : String(row.payment_type),
+    status,
     noResi: row.no_resi == null ? null : String(row.no_resi),
     buktiAda: row.bukti_url != null,
+    diverifikasiAt: row.diverifikasi_at == null ? null : String(row.diverifikasi_at),
+    dikemasAt: row.dikemas_at == null ? null : String(row.dikemas_at),
+    dikirimAt,
+    pengiriman: simulasiPengiriman(status, kurir, dikirimAt),
     lines,
   };
 }
@@ -58,9 +68,12 @@ const SQL_JUAL =
 orders.post('/', requireAuth, async (c) => {
   const body = await c.req.json<Record<string, unknown>>().catch(() => null);
   const metode = String(body?.metode ?? '');
-  if (metode !== 'transfer' && metode !== 'cod' && metode !== 'midtrans') {
+  if (metode !== 'transfer' && metode !== 'midtrans') {
     return c.json({ error: 'Metode pembayaran tidak didukung' }, 400);
   }
+  // QRIS manual disimpan sebagai transfer + kanal 'qris' (bukti diverifikasi admin).
+  const kanalBayar =
+    metode === 'transfer' ? (body?.kanal === 'qris' ? 'qris' : 'transfer') : null;
   const tujuanLabel = String(body?.tujuanLabel ?? '').trim().slice(0, 200);
   const alamat = String(body?.alamat ?? '').trim().slice(0, 300);
   if (!tujuanLabel) return c.json({ error: 'Tujuan pengiriman wajib dipilih' }, 400);
@@ -70,8 +83,8 @@ orders.post('/', requireAuth, async (c) => {
 
   const destinationId = Number(body?.destinationId ?? 0);
   const paketTujuan = Number.isInteger(destinationId) && destinationId > 0 ? destinationId : null;
-  const kurir = body?.kurir ? String(body.kurir).slice(0, 20) : null;
-  const layanan = body?.layanan ? String(body.layanan).slice(0, 30) : null;
+  const kurir = body?.kurir ? String(body.kurir).slice(0, 60) : null;
+  const layanan = body?.layanan ? String(body.layanan).slice(0, 40) : null;
   const paketLokalId = body?.paketLokalId ? String(body.paketLokalId).slice(0, 20) : null;
 
   const db = getDb(c.env);
@@ -153,21 +166,23 @@ orders.post('/', requireAuth, async (c) => {
     ongkir = lokal;
   }
 
-  // ponytail: nomor invoice dari MAX(id)+1; dua order bersamaan bisa bentrok
-  // UNIQUE dan klien tinggal coba lagi. Upgrade: nomor urut per tanggal di tabel khusus.
+  // Nomor invoice: RL + tanggal(bulan/tahun 2 digit, WIB) + urutan harian.
+  // Contoh 18 Des 2026 pesanan pertama -> RL1812261.
+  const prefix = prefixInvoice(new Date());
   const { rows: mx } = await db.execute({
-    sql: 'SELECT COALESCE(MAX(id), 0) + 1 AS n FROM jual',
-    args: [],
+    sql: `SELECT COALESCE(MAX(CAST(SUBSTR(invoice, ?) AS INTEGER)), 0) + 1 AS n
+            FROM jual WHERE invoice LIKE ?`,
+    args: [prefix.length + 1, `${prefix}%`],
   });
-  const invoice = `RL-${new Date().getFullYear()}-${String(Number(mx[0].n)).padStart(4, '0')}`;
-  const status = metode === 'cod' ? 'diproses' : 'menunggu_bayar';
+  const invoice = `${prefix}${Number(mx[0].n)}`;
+  const status = 'menunggu_bayar';
 
   const hasil = await db.batch(
     [
       {
         sql: `INSERT INTO jual (invoice, konsumen_id, subtotal, ongkir, total, kurir, layanan,
-              etd, tujuan_id, tujuan_label, alamat, metode, status)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              etd, tujuan_id, tujuan_label, alamat, metode, status, payment_type)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         args: [
           invoice,
           konsumenId,
@@ -182,6 +197,7 @@ orders.post('/', requireAuth, async (c) => {
           alamat,
           metode,
           status,
+          kanalBayar,
         ],
       },
       ...detail.map((d) => ({
@@ -280,9 +296,11 @@ orders.get('/', requireAuth, async (c) => {
     sql: `${SQL_JUAL} WHERE j.konsumen_id = ? ORDER BY j.tanggal DESC, j.id DESC`,
     args: [konsumenId],
   });
+  const data = rows.map((r) => ({ ...r }) as Record<string, unknown>);
+  await sinkronSimulasi(db, data);
   const perDetail = new Map<number, Array<Record<string, unknown>>>();
-  if (rows.length > 0) {
-    const ids = rows.map((r) => Number(r.id));
+  if (data.length > 0) {
+    const ids = data.map((r) => Number(r.id));
     const { rows: dr } = await db.execute({
       sql: `SELECT * FROM detailjual WHERE jual_id IN (${ids.map(() => '?').join(', ')})`,
       args: ids,
@@ -296,11 +314,38 @@ orders.get('/', requireAuth, async (c) => {
     }
   }
   return c.json({
-    pesanan: rows.map((r) => bentukPesanan(r as Record<string, unknown>, perDetail.get(Number(r.id)) ?? [])),
+    pesanan: data.map((r) => bentukPesanan(r, perDetail.get(Number(r.id)) ?? [])),
   });
 });
 
-// ponytail: skipped GET /orders/:id, add saat Midtrans polling butuh detail tunggal.
+// Detail satu pesanan (nota menyegarkan status & simulasi pengiriman).
+orders.get('/:id', requireAuth, async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id < 1) {
+    return c.json({ error: 'Pesanan tidak ditemukan' }, 404);
+  }
+  const db = getDb(c.env);
+  const { rows } = await db.execute({
+    sql: `${SQL_JUAL} WHERE j.id = ?`,
+    args: [id],
+  });
+  if (rows.length === 0) return c.json({ error: 'Pesanan tidak ditemukan' }, 404);
+  const row = { ...rows[0] } as Record<string, unknown>;
+  if (c.get('user').role !== 'admin') {
+    const konsumenId = await idKonsumen(db, c.get('user').sub);
+    if (konsumenId == null || Number(row.konsumen_id) !== konsumenId) {
+      return c.json({ error: 'Bukan pesanan kamu' }, 403);
+    }
+  }
+  await sinkronSimulasi(db, [row]);
+  const { rows: lines } = await db.execute({
+    sql: 'SELECT nama, harga, qty, total FROM detailjual WHERE jual_id = ? ORDER BY id',
+    args: [id],
+  });
+  return c.json({
+    pesanan: bentukPesanan(row, lines as Array<Record<string, unknown>>),
+  });
+});
 
 // Upload bukti bayar (multipart, gambar <= 2 MB). ponytail: disimpan data URL
 // di kolom bukti_url; upgrade ke R2 saat tersedia.
@@ -310,7 +355,7 @@ orders.post('/:id/proof', requireAuth, async (c) => {
   const db = getDb(c.env);
   const konsumenId = await idKonsumen(db, c.get('user').sub);
   const { rows } = await db.execute({
-    sql: 'SELECT konsumen_id FROM jual WHERE id = ?',
+    sql: 'SELECT konsumen_id, status FROM jual WHERE id = ?',
     args: [id],
   });
   if (rows.length === 0) return c.json({ error: 'Pesanan tidak ditemukan' }, 404);
@@ -318,6 +363,15 @@ orders.post('/:id/proof', requireAuth, async (c) => {
     c.get('user').role === 'admin' ||
     (konsumenId != null && Number(rows[0].konsumen_id) === konsumenId);
   if (!boleh) return c.json({ error: 'Bukan pesanan kamu' }, 403);
+  const statusLama = String(rows[0].status);
+  if (
+    statusLama === 'diproses' ||
+    statusLama === 'selesai' ||
+    statusLama === 'dibatalkan' ||
+    statusLama === 'kedaluwarsa'
+  ) {
+    return c.json({ error: 'Pesanan sudah diproses, bukti tidak bisa diubah' }, 409);
+  }
 
   const body = await c.req.parseBody().catch(() => null);
   const file = body?.['file'];

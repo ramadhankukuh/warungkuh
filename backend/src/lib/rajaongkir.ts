@@ -68,6 +68,18 @@ export async function cariDestinasi(
   });
 }
 
+// Nama kurir ringkas untuk tampilan (nota/admin); nama panjang dari API
+// (mis. "Jalur Nugraha Ekakurir (JNE)") tidak muat di label.
+export function namaKurir(kode: string, cadangan: string): string {
+  const peta: Record<string, string> = {
+    jne: 'JNE',
+    jnt: 'J&T',
+    sicepat: 'SiCepat',
+    wahana: 'Wahana',
+  };
+  return peta[kode.toLowerCase()] ?? cadangan;
+}
+
 // POST /calculate/domestic-cost (form-urlencoded, berat gram).
 // `fresh` = lewati cache baca (tetap diisi ulang) untuk tarik ulang tarif.
 export async function hitungOngkir(
@@ -98,7 +110,7 @@ export async function hitungOngkir(
     if (!Array.isArray(json.data)) return [];
     return json.data
       .map((d) => ({
-        kurir: String(d.name ?? ''),
+        kurir: namaKurir(String(d.code ?? ''), String(d.name ?? '')),
         kode: String(d.code ?? ''),
         layanan: String(d.service ?? ''),
         deskripsi: String(d.description ?? ''),

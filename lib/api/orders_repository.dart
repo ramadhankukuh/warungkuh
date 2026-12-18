@@ -29,6 +29,7 @@ class OrderRepository {
     String? paketLokalId,
     String? kurir,
     String? layanan,
+    String? kanal,
   }) async {
     final token = await _tokens.read();
     if (token == null) throw ApiException('Sesi berakhir, silakan login ulang');
@@ -39,6 +40,7 @@ class OrderRepository {
       'tujuanLabel': tujuanLabel,
       'alamat': alamat,
       'metode': metode,
+      if (kanal != null) 'kanal': kanal,
       if (destinationId != null) 'destinationId': destinationId,
       if (paketLokalId != null) 'paketLokalId': paketLokalId,
       if (kurir != null) 'kurir': kurir,
@@ -84,6 +86,23 @@ class OrderRepository {
   /// Status/metode server dipetakan ke label UI nota.
   ReceiptData _dariJson(Map<String, dynamic> j) {
     final kurir = j['kurir'] as String?;
+    final progresJson = j['pengiriman'];
+    final progres = progresJson is Map
+        ? ProgresKirim.fromJson(progresJson.cast<String, dynamic>())
+        : null;
+    final statusKode = (j['status'] ?? '') as String;
+    final dikemas = j['dikemasAt'] != null;
+    final statusLabel = switch (statusKode) {
+      'menunggu_bayar' => 'Menunggu pembayaran',
+      'menunggu_verifikasi' => 'Menunggu verifikasi',
+      'diproses' => progres?.label ??
+          (kurir == null
+              ? 'Siap diambil'
+              : (dikemas ? 'Menunggu kurir' : 'Sedang dikemas')),
+      'selesai' => 'Selesai',
+      'dibatalkan' || 'kedaluwarsa' => 'Dibatalkan',
+      _ => 'Menunggu pembayaran',
+    };
     return ReceiptData(
       orderId: (j['id'] as num?)?.toInt(),
       invoice: (j['invoice'] ?? '') as String,
@@ -107,16 +126,12 @@ class OrderRepository {
       address: (j['alamat'] ?? '') as String,
       method: switch ((j['metode'] ?? '') as String) {
         'midtrans' => 'Bayar online',
-        _ => 'Transfer BCA',
+        _ => (j['kanalBayar'] ?? '') == 'qris' ? 'QRIS' : 'Transfer BCA',
       },
-      status: switch ((j['status'] ?? '') as String) {
-        'diproses' => 'Dalam pengiriman',
-        'selesai' => 'Selesai',
-        'dibatalkan' || 'kedaluwarsa' => 'Dibatalkan',
-        _ => 'Menunggu verifikasi',
-      },
+      status: statusLabel,
       proof: j['buktiAda'] == true ? 'terunggah' : '',
       resi: (j['noResi'] ?? '') as String,
+      pengiriman: progres,
     );
   }
 }

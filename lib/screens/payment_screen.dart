@@ -141,21 +141,25 @@ class _PaymentScreenState extends State<PaymentScreen> {
           cart: widget.cart,
           tujuanLabel: widget.tujuanLabel,
           alamat: widget.address,
-      // QRIS manual tetap jalur transfer (bukti diunggah, diverifikasi admin).
-      metode: _method == 'midtrans' ? 'midtrans' : 'transfer',
+          // QRIS manual tetap jalur transfer (bukti diunggah, diverifikasi admin).
+          metode: _method == 'midtrans' ? 'midtrans' : 'transfer',
+          kanal: _method == 'qris' ? 'qris' : null,
           destinationId: widget.destinationId,
           paketLokalId: widget.paketLokalId,
           kurir: widget.kurir,
           layanan: widget.layanan,
         );
-        final receipt = hasil.pesanan;
-        if (_needsProof && _proofBytes != null) {
+        var receipt = hasil.pesanan;
+        final idPesanan = receipt.orderId;
+        if (_needsProof && _proofBytes != null && idPesanan != null) {
           try {
             await _orders.unggahBukti(
-              receipt.orderId ?? 0,
+              idPesanan,
               _proofBytes!,
               _proofName ?? 'bukti.jpg',
             );
+            // Ambil ulang agar status & bukti terbaru ikut tampil di nota.
+            receipt = await _orders.detail(idPesanan);
           } on ApiException {
             // Pesanan tetap dibuat; bukti bisa diunggah ulang dari riwayat.
           }

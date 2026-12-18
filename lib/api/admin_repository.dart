@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:excel/excel.dart';
 
 import '../admin/admin_data.dart';
+import '../models/receipt.dart';
 import 'api_client.dart';
 import 'token_store.dart';
 
@@ -44,37 +45,57 @@ class AdminRepository {
   // ---- Konsumen & laporan ----
 
   /// Daftar pesanan konsumen untuk diproses (filter status opsional).
+  /// Filter 'menunggu' mencakup menunggu_bayar & menunggu_verifikasi.
   Future<List<AdminPesanan>> pesanan({String? status}) async {
     final token = await _token();
     final q = status == null || status == 'semua' ? '' : '?status=$status';
     final data = await _client.getJson('/admin/orders$q', token: token);
     final list = (data['pesanan'] as List).cast<Map<String, dynamic>>();
     return list
-        .map((j) => AdminPesanan(
-              id: (j['id'] as num).toInt(),
-              invoice: (j['invoice'] ?? '') as String,
-              tanggal: DateTime.tryParse((j['tanggal'] ?? '') as String) ??
-                  DateTime.now(),
-              konsumen: (j['konsumen'] ?? '') as String,
-              total: (j['total'] as num?)?.toInt() ?? 0,
-              status: (j['status'] ?? '') as String,
-              metode: (j['metode'] ?? '') as String,
-              kurir: (j['kurir'] ?? '') as String,
-              layanan: (j['layanan'] ?? '') as String,
-              noResi: (j['noResi'] ?? '') as String,
-              buktiAda: (j['buktiAda'] ?? false) as bool,
-            ))
+        .map((j) {
+          final progres = j['pengiriman'];
+          return AdminPesanan(
+            id: (j['id'] as num).toInt(),
+            invoice: (j['invoice'] ?? '') as String,
+            tanggal: DateTime.tryParse((j['tanggal'] ?? '') as String) ??
+                DateTime.now(),
+            konsumen: (j['konsumen'] ?? '') as String,
+            total: (j['total'] as num?)?.toInt() ?? 0,
+            status: (j['status'] ?? '') as String,
+            metode: (j['metode'] ?? '') as String,
+            kanalBayar: (j['kanalBayar'] ?? '') as String,
+            kurir: (j['kurir'] ?? '') as String,
+            layanan: (j['layanan'] ?? '') as String,
+            tujuanLabel: (j['tujuanLabel'] ?? '') as String,
+            alamat: (j['alamat'] ?? '') as String,
+            noResi: (j['noResi'] ?? '') as String,
+            buktiAda: (j['buktiAda'] ?? false) as bool,
+            dikemasAt: _parseUtc(j['dikemasAt']),
+            dikirimAt: _parseUtc(j['dikirimAt']),
+            pengiriman: progres is Map
+                ? ProgresKirim.fromJson(progres.cast<String, dynamic>())
+                : null,
+          );
+        })
         .toList();
   }
 
-  /// Proses pesanan: ubah status + catat nomor resi.
-  Future<void> prosesPesanan(int id,
-      {required String status, String? noResi}) async {
+  /// Proses pesanan: verifikasi / tolak_bukti / kemas / kirim / selesai / batal.
+  Future<void> prosesPesanan(
+    int id, {
+    required String aksi,
+    String? noResi,
+  }) async {
     await _client.putJson(
       '/admin/orders/$id',
-      {'status': status, if (noResi != null && noResi.isNotEmpty) 'noResi': noResi},
+      {'aksi': aksi, if (noResi != null && noResi.isNotEmpty) 'noResi': noResi},
       token: await _token(),
     );
+  }
+
+  /// Foto bukti pembayaran (JPG/PNG) milik satu pesanan.
+  Future<Uint8List> buktiPesanan(int id) async {
+    return _client.getBytes('/admin/orders/$id/bukti', token: await _token());
   }
 
   Future<List<AdminCustomer>> customers() async {
@@ -140,6 +161,15 @@ class AdminRepository {
 String _tgl(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
+/// Waktu dari server (UTC tanpa akhiran Z) -> waktu lokal.
+DateTime? _parseUtc(Object? nilai) {
+  final s = nilai?.toString().trim() ?? '';
+  if (s.isEmpty) return null;
+  final iso = s.contains('T') ? s : s.replaceFirst(' ', 'T');
+  final utc = iso.endsWith('Z') ? iso : '${iso}Z';
+  return DateTime.tryParse(utc)?.toLocal();
+}
+
 /// Satu pesanan konsumen di antrean admin.
 class AdminPesanan {
   const AdminPesanan({
@@ -150,10 +180,16 @@ class AdminPesanan {
     required this.total,
     required this.status,
     required this.metode,
+    required this.kanalBayar,
     required this.kurir,
     required this.layanan,
+    required this.tujuanLabel,
+    required this.alamat,
     required this.noResi,
     required this.buktiAda,
+    this.dikemasAt,
+    this.dikirimAt,
+    this.pengiriman,
   });
 
   final int id;
@@ -165,21 +201,52 @@ class AdminPesanan {
   /// Kode status DB: menunggu_bayar/menunggu_verifikasi/diproses/selesai/...
   final String status;
   final String metode;
+
+  /// 'qris' / 'transfer' untuk bayar manual; payment_type Midtrans bila online.
+  final String kanalBayar;
   final String kurir;
   final String layanan;
+  final String tujuanLabel;
+  final String alamat;
   final String noResi;
   final bool buktiAda;
+  final DateTime? dikemasAt;
+  final DateTime? dikirimAt;
+  final ProgresKirim? pengiriman;
 
-  String get statusLabel => switch (status) {
-        'menunggu_bayar' || 'menunggu_verifikasi' => 'Menunggu verifikasi',
-        'diproses' => 'Dalam pengiriman',
-        'selesai' => 'Selesai',
-        'dibatalkan' || 'kedaluwarsa' => 'Dibatalkan',
-        _ => status,
-      };
-
+  bool get isPickup => kurir.isEmpty;
   bool get selesai => status == 'selesai';
   bool get dibatalkan => status == 'dibatalkan' || status == 'kedaluwarsa';
+  bool get menunggu =>
+      status == 'menunggu_bayar' || status == 'menunggu_verifikasi';
+  bool get diproses => status == 'diproses';
+  bool get perluDikemas => diproses && !isPickup && dikemasAt == null;
+  bool get siapDikirim =>
+      diproses && !isPickup && dikemasAt != null && dikirimAt == null;
+  bool get sedangDikirim =>
+      !isPickup && dikirimAt != null && (diproses || selesai);
+
+  String get metodeLabel => switch (metode) {
+        'midtrans' => 'Bayar online (Midtrans)',
+        _ => kanalBayar == 'qris' ? 'QRIS' : 'Transfer BCA',
+      };
+
+  String get kurirLabel => isPickup
+      ? 'Ambil di warung'
+      : '${kurir.toUpperCase()} $layanan${tujuanLabel.isEmpty ? '' : ' · $tujuanLabel'}';
+
+  String get statusLabel {
+    if (dibatalkan) return 'Dibatalkan';
+    if (selesai) return 'Selesai';
+    if (status == 'menunggu_bayar') return 'Menunggu bayar';
+    if (status == 'menunggu_verifikasi') return 'Menunggu verifikasi';
+    if (status == 'diproses') {
+      if (pengiriman != null) return pengiriman!.label;
+      if (isPickup) return 'Siap diambil';
+      return dikemasAt == null ? 'Perlu dikemas' : 'Siap diserahkan';
+    }
+    return status;
+  }
 }
 
 /// Field produk untuk POST/PUT admin.

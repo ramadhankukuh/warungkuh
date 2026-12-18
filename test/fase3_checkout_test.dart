@@ -113,8 +113,8 @@ void main() {
     await tester.tap(find.text('Riwayat'));
     await tester.pumpAndSettle();
     expect(find.text('Riwayat belanja'), findsOneWidget);
-    expect(find.textContaining('RL-'), findsOneWidget);
-    await tester.tap(find.textContaining('RL-'));
+    expect(find.textContaining(RegExp(r'RL\d{7,}')), findsOneWidget);
+    await tester.tap(find.textContaining(RegExp(r'RL\d{7,}')));
     await tester.pumpAndSettle();
     expect(find.text('Nota'), findsOneWidget);
     expect(find.text('Pesanan diterima'), findsNothing);

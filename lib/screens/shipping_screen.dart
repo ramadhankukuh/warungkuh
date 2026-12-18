@@ -103,6 +103,11 @@ class _ShippingScreenState extends State<ShippingScreen> {
     _muatOngkirApi();
   }
 
+  bool get _online => apiBaseUrl.isNotEmpty;
+
+  /// Mode server tapi alamat belum dipilih: opsi ekspedisi disembunyikan.
+  bool get _alamatKosong => _online && _alamatPilih == null;
+
   List<OpsiPaket> get _opsiLokal => [
         for (final p in kShippingPackages)
           OpsiPaket(
@@ -114,31 +119,39 @@ class _ShippingScreenState extends State<ShippingScreen> {
           ),
       ];
 
-  List<OpsiPaket> get _daftarPaket =>
-      _destApi != null ? _opsiApi : _opsiLokal;
+  List<OpsiPaket> get _daftarPaket {
+    if (_alamatKosong) return const [];
+    return _destApi != null ? _opsiApi : _opsiLokal;
+  }
 
-  /// Paket dikelompokkan per kurir (JNE apa saja, J&T apa saja, dst);
-  /// "Ambil di warung" selalu paling atas.
-  Map<String, List<OpsiPaket>> get _grupPaket {
+  /// Opsi kurir non-pickup dikelompokkan per kurir (JNE, J&T, dst).
+  Map<String, List<OpsiPaket>> get _grupEkspedisi {
     final map = <String, List<OpsiPaket>>{};
-    final pickup = _daftarPaket.where((o) => o.isPickup).toList();
-    if (pickup.isNotEmpty) map['Ambil sendiri di warung'] = pickup;
     for (final o in _daftarPaket.where((o) => !o.isPickup)) {
-      map.putIfAbsent(o.kurir ?? 'Paket warung (perkiraan)', () => []).add(o);
+      map.putIfAbsent(o.kurir ?? '', () => []).add(o);
     }
     return map;
   }
 
-  OpsiPaket get _paket {
+  List<OpsiPaket> get _opsiPickup =>
+      _daftarPaket.where((o) => o.isPickup).toList();
+
+  OpsiPaket? get _paketPilihan {
     final list = _daftarPaket;
+    if (list.isEmpty) return null;
     for (final o in list) {
       if (o.id == _paketId) return o;
     }
     return list.first;
   }
 
-  String get _destLabel => _destApi?.label ?? _destLokal.label;
-  int get _ongkir => _paket.ongkir;
+  OpsiPaket get _paket =>
+      _paketPilihan ??
+      const OpsiPaket(id: '', label: '-', eta: '', ongkir: 0);
+
+  String get _destLabel => _destApi?.label ??
+      (_online ? _alamatPilih?.destinationLabel ?? 'Pilih alamat dulu' : _destLokal.label);
+  int get _ongkir => _alamatKosong ? 0 : _paket.ongkir;
   int get _total => widget.cart.subtotal + _ongkir;
 
   /// Total berat pesanan (gram) = berat produk x qty; patokan tarif ongkir.
@@ -247,7 +260,16 @@ class _ShippingScreenState extends State<ShippingScreen> {
       showPillToast(context, 'Keranjang masih kosong.');
       return;
     }
-    final ambil = _paket.isPickup;
+    if (_online && _alamatMuat) {
+      showPillToast(context, 'Alamat masih dimuat, tunggu sebentar.');
+      return;
+    }
+    final pilihan = _paketPilihan;
+    if (pilihan == null || _muatTarif) {
+      showPillToast(context, 'Tarif pengiriman masih dimuat, tunggu sebentar.');
+      return;
+    }
+    final ambil = pilihan.isPickup;
     String alamat;
     if (apiBaseUrl.isNotEmpty) {
       final a = _alamatPilih;
@@ -272,14 +294,14 @@ class _ShippingScreenState extends State<ShippingScreen> {
           cart: widget.cart,
           customerName: widget.customerName,
           ongkir: _ongkir,
-          paketLabel: _paket.label,
-          paketEta: _paket.eta,
+          paketLabel: pilihan.label,
+          paketEta: pilihan.eta,
           tujuanLabel: _destLabel,
           address: alamat,
           destinationId: _destApi?.idApi,
-          paketLokalId: _destApi == null ? _paket.id : null,
-          kurir: _paket.kurir,
-          layanan: _paket.layanan,
+          paketLokalId: _destApi == null ? pilihan.id : null,
+          kurir: pilihan.kurir,
+          layanan: pilihan.layanan,
         ),
       ),
     );
@@ -399,7 +421,7 @@ class _ShippingScreenState extends State<ShippingScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Ekspedisi', style: AppText.label),
+                          const Text('Pengiriman', style: AppText.label),
                           Flexible(
                             child: Semantics(
                               label:
@@ -416,21 +438,50 @@ class _ShippingScreenState extends State<ShippingScreen> {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      if (_muatTarif || (apiBaseUrl.isNotEmpty && _alamatMuat))
+                      if (_muatTarif || (_online && _alamatMuat))
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 20),
                           child: Center(child: CircularProgressIndicator()),
                         )
-                      else
-                        for (final g in _grupPaket.entries) ...[
+                      else if (_alamatKosong)
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppColors.segmentBg,
+                            borderRadius: BorderRadius.circular(AppRadius.input),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.location_on_outlined,
+                                size: 20,
+                                color: AppColors.mute,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Isi alamat pengiriman dulu untuk melihat pilihan ekspedisi.',
+                                  style: AppText.body.copyWith(
+                                    fontSize: 13,
+                                    color: AppColors.bodySoft,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else ...[
+                        if (_opsiPickup.isNotEmpty) ...[
                           Padding(
                             padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
                             child: Text(
-                              g.key,
-                              style: AppText.label.copyWith(color: AppColors.mute),
+                              'Ambil sendiri di warung',
+                              style: AppText.label
+                                  .copyWith(color: AppColors.mute),
                             ),
                           ),
-                          for (final o in g.value) ...[
+                          for (final o in _opsiPickup) ...[
                             _PackageOption(
                               label: o.label,
                               eta: o.eta,
@@ -442,6 +493,41 @@ class _ShippingScreenState extends State<ShippingScreen> {
                             const SizedBox(height: 8),
                           ],
                         ],
+                        if (_grupEkspedisi.isNotEmpty) ...[
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+                            child: Text(
+                              'Pilihan ekspedisi',
+                              style: AppText.label
+                                  .copyWith(color: AppColors.mute),
+                            ),
+                          ),
+                          for (final g in _grupEkspedisi.entries) ...[
+                            if (g.key.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(4, 2, 4, 6),
+                                child: Text(
+                                  g.key,
+                                  style: AppText.captionStrong.copyWith(
+                                    fontSize: 12,
+                                    color: AppColors.mute,
+                                  ),
+                                ),
+                              ),
+                            for (final o in g.value) ...[
+                              _PackageOption(
+                                label: o.label,
+                                eta: o.eta,
+                                ongkir: o.ongkir,
+                                isPickup: o.isPickup,
+                                selected: o.id == _paket.id,
+                                onTap: () => setState(() => _paketId = o.id),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                          ],
+                        ],
+                      ],
                     ],
                   ),
                 ),
@@ -449,8 +535,9 @@ class _ShippingScreenState extends State<ShippingScreen> {
             ),
           ),
           _BottomBar(
-            caption:
-                'Total · ongkir ${_ongkir == 0 ? 'Gratis' : rupiah(_ongkir)}',
+            caption: _alamatKosong
+                ? 'Total · ongkir dihitung setelah pilih alamat'
+                : 'Total · ongkir ${_ongkir == 0 ? 'Gratis' : rupiah(_ongkir)}',
             total: _total,
             label: 'Ke pembayaran',
             onTap: _lanjut,

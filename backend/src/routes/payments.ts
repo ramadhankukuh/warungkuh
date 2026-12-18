@@ -82,9 +82,13 @@ payments.post('/payments/midtrans/notify', async (c) => {
 
   const stmts: Array<{ sql: string; args: Array<string | number | null> }> = [
     {
-      sql: `UPDATE jual SET status = ?, payment_type = ?, updated_at = datetime('now')
+      sql: `UPDATE jual SET status = ?, payment_type = ?,
+              diverifikasi_at = CASE WHEN ? = 'diproses'
+                THEN COALESCE(diverifikasi_at, datetime('now'))
+                ELSE diverifikasi_at END,
+              updated_at = datetime('now')
             WHERE id = ?`,
-      args: [statusBaru, paymentType || null, Number(jual.id)],
+      args: [statusBaru, paymentType || null, statusBaru, Number(jual.id)],
     },
   ];
 

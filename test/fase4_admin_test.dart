@@ -214,7 +214,7 @@ void main() {
     expect(find.text('Sampai'), findsOneWidget);
     expect(find.text('Total penjualan'), findsOneWidget);
     expect(find.text('Rp 0'), findsOneWidget);
-    expect(find.textContaining('RL-'), findsNothing);
+    expect(find.textContaining(RegExp(r'RL\d{7,}')), findsNothing);
 
     // Ganti ke Global: kotak tanggal disembunyikan.
     await tester.tap(find.text('Global'));

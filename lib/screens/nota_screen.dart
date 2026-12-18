@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:printing/printing.dart';
 
 import '../api/api_client.dart';
@@ -9,6 +12,7 @@ import '../theme/theme.dart';
 import '../utils/format.dart';
 import '../utils/nota_pdf.dart';
 import '../widgets/common.dart';
+import '../widgets/progres_pengiriman.dart';
 
 /// 08. Nota pesanan: konfirmasi pesanan diterima dan rincian nota.
 /// Setelah bayar di browser Midtrans, status di sini menyegarkan sendiri
@@ -28,46 +32,188 @@ class NotaScreen extends StatefulWidget {
 class _NotaScreenState extends State<NotaScreen> {
   late ReceiptData data = widget.data;
 
+  static const String _rekening = '1234 5678 90';
+
   final OrderRepository _orders = OrderRepository();
 
-  late final AppLifecycleListener? _lifecycle = data.orderId == null
-      ? null
-      : AppLifecycleListener(onResume: _segarkanStatus);
+  AppLifecycleListener? _lifecycle;
+  Timer? _poll;
+  bool _mengunggah = false;
 
   @override
   void initState() {
     super.initState();
+    if (data.orderId != null) {
+      _lifecycle = AppLifecycleListener(onResume: _segarkanStatus);
+    }
     _segarkanStatus();
+    _aturPolling();
   }
 
   @override
   void dispose() {
+    _poll?.cancel();
     _lifecycle?.dispose();
     super.dispose();
   }
 
-  // Webhook Midtrans mengubah status di server; tarik ulang saat app aktif lagi.
+  /// Polling ringan selama pesanan masih berjalan agar simulasi pengiriman
+  /// dan perubahan status dari webhook Midtrans ikut terlihat.
+  void _aturPolling() {
+    final perlu = data.orderId != null &&
+        _orders.aktif &&
+        !data.isCompleted &&
+        !data.isCancelled;
+    if (perlu && _poll == null) {
+      _poll = Timer.periodic(
+        const Duration(seconds: 10),
+        (_) => _segarkanStatus(),
+      );
+    } else if (!perlu) {
+      _poll?.cancel();
+      _poll = null;
+    }
+  }
+
+  // Webhook Midtrans / simulasi pengiriman mengubah status di server.
   Future<void> _segarkanStatus() async {
     final id = data.orderId;
     if (id == null || !_orders.aktif) return;
     try {
       final baru = await _orders.detail(id);
-      if (!mounted || baru.status == data.status) return;
-      setState(() => data = baru);
+      if (!mounted) return;
+      final berubah = baru.status != data.status ||
+          baru.pengiriman?.tahap != data.pengiriman?.tahap ||
+          baru.proof != data.proof;
+      if (berubah) setState(() => data = baru);
+      _aturPolling();
     } on ApiException {
       // Offline: status terakhir tetap tampil.
     }
   }
 
+  /// Unggah (ulang) bukti bayar manual setelah ditolak admin / belum sempat.
+  Future<void> _unggahUlangBukti() async {
+    final id = data.orderId;
+    if (id == null || !_orders.aktif || _mengunggah) return;
+    final sumber = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      barrierColor: AppColors.scrim,
+      sheetAnimationStyle: kSheetAnimationStyle,
+      constraints: const BoxConstraints(maxWidth: 448),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
+      ),
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 12),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: Text('Unggah bukti pembayaran', style: AppText.h3),
+            ),
+            const SizedBox(height: 2),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: Text('JPG atau PNG, maksimal 2 MB', style: AppText.caption),
+            ),
+            const SizedBox(height: 8),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text(
+                'Pilih dari galeri',
+                style: TextStyle(
+                  fontFamily: AppText.family,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text(
+                'Ambil foto',
+                style: TextStyle(
+                  fontFamily: AppText.family,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+    if (sumber == null || !mounted) return;
+    setState(() => _mengunggah = true);
+    try {
+      final picker = ImagePicker();
+      final file = await picker.pickImage(
+        source: sumber,
+        maxWidth: 1600,
+        imageQuality: 80,
+      );
+      if (file == null) {
+        if (mounted) setState(() => _mengunggah = false);
+        return;
+      }
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
+      if (bytes.lengthInBytes > 2 * 1024 * 1024) {
+        setState(() => _mengunggah = false);
+        showPillToast(context, 'Ukuran foto melebihi 2 MB.');
+        return;
+      }
+      await _orders.unggahBukti(id, bytes, file.name);
+      final baru = await _orders.detail(id);
+      if (!mounted) return;
+      setState(() {
+        data = baru;
+        _mengunggah = false;
+      });
+      _aturPolling();
+      showPillToast(context, 'Bukti pembayaran terunggah.');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _mengunggah = false);
+      showPillToast(context, e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _mengunggah = false);
+      showPillToast(context, 'Tidak dapat membuka galeri atau kamera.');
+    }
+  }
+
+  bool get _perluUnggahUlang =>
+      _orders.aktif &&
+      data.orderId != null &&
+      data.isUnpaid &&
+      data.method != 'Bayar online';
+
   String get _subtitle {
+    if (data.isCancelled) {
+      return 'Pesanan dibatalkan. Silakan buat pesanan baru bila masih dibutuhkan.';
+    }
+    if (data.isUnpaid) {
+      return data.method == 'Bayar online'
+          ? 'Selesaikan pembayaran online. Status diperbarui otomatis setelah pembayaran diterima.'
+          : 'Selesaikan pembayaran lalu unggah foto bukti bayar di bawah.';
+    }
     if (data.isWaiting) {
       return 'Bukti pembayaran sudah terunggah dan menunggu verifikasi admin.';
     }
-    if (data.method == 'Bayar di tempat') {
-      return 'Pesananmu sedang diproses dan dibayar tunai saat pesanan tiba.';
-    }
     if (data.isCompleted) {
       return 'Pesanan sudah selesai. Terima kasih sudah berbelanja di RasaLoka.';
+    }
+    final p = data.pengiriman;
+    if (p != null) return '${p.label}. ${p.detail}';
+    if (data.status == 'Siap diambil') {
+      return 'Pesanan siap diambil di warung. Tunjukkan nota ini saat pengambilan.';
     }
     return 'Pesananmu sedang diproses.';
   }
@@ -194,6 +340,50 @@ class _NotaScreenState extends State<NotaScreen> {
                         padding: const EdgeInsets.all(16),
                         child: _NotaContent(data: data),
                       ),
+                      if (_perluUnggahUlang) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppColors.accentSoft,
+                            borderRadius: BorderRadius.circular(AppRadius.input),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.info_outline,
+                                size: 20,
+                                color: AppColors.accentText,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  data.method == 'QRIS'
+                                      ? 'Selesaikan pembayaran QRIS, lalu unggah foto bukti pembayaran.'
+                                      : 'Transfer ke BCA $_rekening a.n. RasaLoka, lalu unggah foto bukti pembayaran.',
+                                  style: AppText.body.copyWith(
+                                    fontSize: 13,
+                                    color: AppColors.bodySoft,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        AppButton(
+                          label: _mengunggah
+                              ? 'Mengunggah bukti...'
+                              : (data.proof.isEmpty
+                                  ? 'Unggah Bukti Bayar'
+                                  : 'Unggah Ulang Bukti Bayar'),
+                          icon: Icons.upload_file_outlined,
+                          variant: AppButtonVariant.outline,
+                          loading: _mengunggah,
+                          onPressed: _mengunggah ? null : _unggahUlangBukti,
+                        ),
+                      ],
                       if (widget.fresh) ...[
                         const SizedBox(height: 12),
                         Center(
@@ -294,8 +484,9 @@ class _NotaContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusColor =
-        data.isCompleted ? AppColors.success : AppColors.accent;
+    final statusColor = data.isCompleted
+        ? AppColors.success
+        : (data.isCancelled ? AppColors.danger : AppColors.accent);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -441,6 +632,10 @@ class _NotaContent extends StatelessWidget {
             ),
           ),
         ),
+        if (data.pengiriman != null) ...[
+          const SizedBox(height: 10),
+          ProgresPengiriman(progres: data.pengiriman!),
+        ],
       ],
     );
   }

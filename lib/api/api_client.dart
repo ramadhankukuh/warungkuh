@@ -42,6 +42,24 @@ class ApiClient {
   Future<dynamic> deleteJson(String path, {String? token}) =>
       _send('DELETE', path, token: token);
 
+  /// Unduh respons biner (mis. foto bukti bayar).
+  Future<Uint8List> getBytes(String path, {String? token}) async {
+    if (_base.isEmpty) throw ApiException('Mode offline');
+    try {
+      final req = http.Request('GET', Uri.parse(_base).resolve(path));
+      if (token != null) req.headers['Authorization'] = 'Bearer $token';
+      final res = await _client.send(req).timeout(const Duration(seconds: 15));
+      if (res.statusCode != 200) {
+        throw ApiException(await _pesan(res));
+      }
+      return await res.stream.toBytes();
+    } on ApiException {
+      rethrow;
+    } catch (_) {
+      throw ApiException('Tidak bisa terhubung ke server');
+    }
+  }
+
   /// Upload multipart satu file (mis. bukti pembayaran).
   Future<dynamic> postMultipart(
     String path, {

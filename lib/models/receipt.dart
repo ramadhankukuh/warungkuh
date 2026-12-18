@@ -14,6 +14,32 @@ class ReceiptLine {
   int get total => qty * price;
 }
 
+/// Progres simulasi pengiriman ekspedisi dari server.
+class ProgresKirim {
+  const ProgresKirim({
+    required this.tahap,
+    required this.totalTahap,
+    required this.label,
+    required this.detail,
+    required this.selesai,
+  });
+
+  factory ProgresKirim.fromJson(Map<String, dynamic> j) => ProgresKirim(
+        tahap: (j['tahap'] as num?)?.toInt() ?? 1,
+        totalTahap: (j['totalTahap'] as num?)?.toInt() ?? 4,
+        label: (j['label'] ?? '') as String,
+        detail: (j['detail'] ?? '') as String,
+        selesai: (j['selesai'] ?? false) as bool,
+      );
+
+  /// Tahap tercapai (1 = diserahkan, 2 = perjalanan, 3 = tiba, 4 = diterima).
+  final int tahap;
+  final int totalTahap;
+  final String label;
+  final String detail;
+  final bool selesai;
+}
+
 /// Data nota pesanan konsumen (tanpa PB1).
 class ReceiptData {
   final String invoice;
@@ -45,6 +71,9 @@ class ReceiptData {
   /// Nomor resi kurir (diisi admin saat pesanan diproses).
   final String resi;
 
+  /// Tahap simulasi pengiriman (hanya ekspedisi yang sudah diserahkan).
+  final ProgresKirim? pengiriman;
+
   const ReceiptData({
     required this.invoice,
     required this.time,
@@ -62,10 +91,13 @@ class ReceiptData {
     this.proof = '',
     this.orderId,
     this.resi = '',
+    this.pengiriman,
   });
 
   bool get isCompleted => status == 'Selesai';
   bool get isWaiting => status == 'Menunggu verifikasi';
+  bool get isUnpaid => status == 'Menunggu pembayaran';
+  bool get isCancelled => status == 'Dibatalkan';
 
   /// Teks nota polos untuk dibagikan.
   String toPlainText() {

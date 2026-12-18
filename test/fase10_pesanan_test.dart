@@ -60,11 +60,14 @@ void main() {
 
   test('buatPesanan ter-map ke ReceiptData', () async {
     var path = '';
+    String? kanalTerkirim;
     final repo = OrderRepository(
       client: ApiClient(
         baseUrl: 'http://tes.local',
         client: MockClient((req) async {
           path = req.url.path;
+          kanalTerkirim =
+              (jsonDecode(req.body) as Map<String, dynamic>)['kanal'] as String?;
           return http.Response(jsonEncode({'pesanan': pesananJson()}), 201);
         }),
       ),
@@ -74,20 +77,51 @@ void main() {
       tujuanLabel: 'Pedurungan, Semarang',
       alamat: 'Jl. Melati 12',
       metode: 'transfer',
+      kanal: 'qris',
       destinationId: 1391,
       kurir: 'jne',
       layanan: 'REG',
     );
     final receipt = hasil.pesanan;
     expect(path, '/orders');
+    expect(kanalTerkirim, 'qris');
     expect(receipt.orderId, 7);
     expect(receipt.invoice, 'WK-2026-0001');
     expect(receipt.total, 14000);
     expect(receipt.shippingPackage, 'JNE · REG');
     expect(receipt.shippingEta, 'ETD 2-3 HARI');
     expect(receipt.method, 'Transfer BCA');
-    expect(receipt.status, 'Menunggu verifikasi');
+    expect(receipt.status, 'Menunggu pembayaran');
+    expect(receipt.isUnpaid, isTrue);
     expect(receipt.lines.single.name, 'Es Teh Manis');
+  });
+
+  test('pengiriman & kanal bayar dari server ter-map ke label UI', () async {
+    final repo = OrderRepository(
+      client: ApiClient(
+        baseUrl: 'http://tes.local',
+        client: MockClient((req) async {
+          final j = pesananJson()
+            ..['status'] = 'diproses'
+            ..['kanalBayar'] = 'qris'
+            ..['dikemasAt'] = '2026-12-18 10:35:00'
+            ..['dikirimAt'] = '2026-12-18 10:40:00'
+            ..['pengiriman'] = {
+              'tahap': 2,
+              'totalTahap': 4,
+              'label': 'Dalam pengiriman',
+              'detail': 'Paket dalam perjalanan menuju tujuan.',
+              'selesai': false,
+            };
+          return http.Response(jsonEncode({'pesanan': j}), 200);
+        }),
+      ),
+    );
+    final r = await repo.detail(7);
+    expect(r.method, 'QRIS');
+    expect(r.status, 'Dalam pengiriman');
+    expect(r.pengiriman?.tahap, 2);
+    expect(r.pengiriman?.detail, contains('perjalanan'));
   });
 
   test('buatPesanan midtrans: redirectUrl Snap diteruskan', () async {
