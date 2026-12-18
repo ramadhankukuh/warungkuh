@@ -8,6 +8,7 @@ import '../env.dart';
 import '../theme/theme.dart';
 import '../utils/format.dart';
 import 'common.dart';
+import 'skeleton.dart';
 
 /// Widget pilih & kelola alamat tersimpan plus pilihan wilayah bertingkat
 /// (Provinsi -> Kota/Kab -> Kecamatan). Dipakai layar checkout & halaman akun.
@@ -306,8 +307,15 @@ class AlamatSheetState extends State<AlamatSheet> {
                     )
                   else if (daftar == null)
                     const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 24),
-                      child: Center(child: CircularProgressIndicator()),
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      child: Column(
+                        children: [
+                          SkeletonBox(height: 64),
+                          SizedBox(height: 8),
+                          SkeletonBox(height: 64),
+                        ],
+                      ),
                     )
                   else if (daftar.isEmpty)
                     Padding(
@@ -921,8 +929,17 @@ class TujuanSheetState extends State<TujuanSheet> {
                 children: [
                   if (_memuat)
                     const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 24),
-                      child: Center(child: CircularProgressIndicator()),
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      child: Column(
+                        children: [
+                          SkeletonBox(height: 52),
+                          SizedBox(height: 8),
+                          SkeletonBox(height: 52),
+                          SizedBox(height: 8),
+                          SkeletonBox(height: 52),
+                        ],
+                      ),
                     )
                   else ...[
                     if (_error != null)

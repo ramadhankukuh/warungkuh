@@ -20,7 +20,9 @@ class AdminHomePage extends StatefulWidget {
     required this.onLogout,
   });
 
-  final VoidCallback onOpenOrders;
+  /// Parameter berisi filter status awal halaman Pesanan
+  /// ('menunggu' dari tombol Periksa, 'semua' dari menu Proses pesanan).
+  final ValueChanged<String> onOpenOrders;
   final VoidCallback onOpenProducts;
   final VoidCallback onOpenCustomers;
   final ValueChanged<String> onOpenReports;
@@ -134,7 +136,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
                       const SizedBox(height: 12),
                       _PendingBanner(
                         count: pending,
-                        onPeriksa: () => widget.onOpenReports('periodik'),
+                        onPeriksa: () => widget.onOpenOrders('menunggu'),
                       ),
                     ],
                     const SizedBox(height: 20),
@@ -154,7 +156,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
                             icon: Icons.local_shipping_outlined,
                             title: 'Proses pesanan',
                             subtitle: 'Verifikasi bayar, kirim, selesai',
-                            onTap: widget.onOpenOrders,
+                            onTap: () => widget.onOpenOrders('semua'),
                           ),
                           _ManageRow(
                             icon: Icons.inventory_2_outlined,

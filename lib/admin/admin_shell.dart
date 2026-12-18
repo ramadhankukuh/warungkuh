@@ -27,6 +27,7 @@ class AdminShell extends StatefulWidget {
 class _AdminShellState extends State<AdminShell> {
   late int _tab = widget.initialTab;
   late String _reportMode = widget.initialReportMode;
+  String _ordersFilter = 'semua';
 
   static const _navItems = <AppNavItem>[
     AppNavItem(icon: Icons.home_outlined, label: 'Beranda'),
@@ -35,6 +36,13 @@ class _AdminShellState extends State<AdminShell> {
     AppNavItem(icon: Icons.people_outline, label: 'Konsumen'),
     AppNavItem(icon: Icons.bar_chart_outlined, label: 'Laporan'),
   ];
+
+  void _openOrders(String filter) {
+    setState(() {
+      _ordersFilter = filter;
+      _tab = 1;
+    });
+  }
 
   void _openReports(String mode) {
     setState(() {
@@ -83,7 +91,10 @@ class _AdminShellState extends State<AdminShell> {
   Widget _currentPage() {
     switch (_tab) {
       case 1:
-        return const AdminOrdersPage();
+        return AdminOrdersPage(
+          key: ValueKey('admin-orders-$_ordersFilter'),
+          initialFilter: _ordersFilter,
+        );
       case 2:
         return const AdminProductsPage();
       case 3:
@@ -95,7 +106,7 @@ class _AdminShellState extends State<AdminShell> {
         );
       default:
         return AdminHomePage(
-          onOpenOrders: () => setState(() => _tab = 1),
+          onOpenOrders: _openOrders,
           onOpenProducts: () => setState(() => _tab = 2),
           onOpenCustomers: () => setState(() => _tab = 3),
           onOpenReports: _openReports,
@@ -114,7 +125,11 @@ class _AdminShellState extends State<AdminShell> {
           AppBottomNav(
             items: _navItems,
             index: _tab,
-            onChanged: (i) => setState(() => _tab = i),
+            onChanged: (i) => setState(() {
+              // Tap tab Pesanan langsung selalu menampilkan semua status.
+              if (i == 1) _ordersFilter = 'semua';
+              _tab = i;
+            }),
           ),
         ],
       ),

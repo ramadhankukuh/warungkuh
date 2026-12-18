@@ -8,13 +8,16 @@ import '../theme/theme.dart';
 import '../utils/format.dart';
 import '../widgets/common.dart';
 import '../widgets/progres_pengiriman.dart';
+import '../widgets/skeleton.dart';
 import 'admin_widgets.dart';
 
 /// Admin: proses pesanan konsumen — cek bukti transfer/QRIS lalu konfirmasi
 /// atau tolak, kemas paket, serahkan ke kurir (status pengiriman berjalan
 /// otomatis), selesaikan pesanan ambil di warung, atau batalkan.
 class AdminOrdersPage extends StatefulWidget {
-  const AdminOrdersPage({super.key});
+  const AdminOrdersPage({super.key, this.initialFilter = 'semua'});
+
+  final String initialFilter;
 
   @override
   State<AdminOrdersPage> createState() => _AdminOrdersPageState();
@@ -24,7 +27,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
   final AdminRepository _repo = AdminRepository();
 
   // Nilai filter = kode status DB ('semua' = tanpa filter, 'menunggu' = antrean).
-  String _filter = 'semua';
+  late String _filter = widget.initialFilter;
   List<AdminPesanan>? _daftar;
   String? _error;
 
@@ -91,7 +94,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
               ),
               Expanded(
                 child: daftar == null
-                    ? const Center(child: CircularProgressIndicator())
+                    ? const SkeletonList()
                     : _error != null
                         ? AdminEmptyState(
                             icon: Icons.wifi_off_outlined,
@@ -556,14 +559,7 @@ class _ProsesSheetState extends State<_ProsesSheet> {
       );
     }
     if (_memuatBukti) {
-      return Container(
-        height: 140,
-        decoration: BoxDecoration(
-          color: AppColors.segmentBg,
-          borderRadius: BorderRadius.circular(AppRadius.input),
-        ),
-        child: const Center(child: CircularProgressIndicator()),
-      );
+      return const SkeletonBox(height: 140);
     }
     if (_galatBukti != null) {
       return Container(

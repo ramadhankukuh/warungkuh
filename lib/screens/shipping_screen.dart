@@ -13,6 +13,7 @@ import '../utils/launcher.dart';
 import '../widgets/common.dart';
 import '../widgets/product_card.dart';
 import '../widgets/shell_widgets.dart';
+import '../widgets/skeleton.dart';
 import 'payment_screen.dart';
 import '../widgets/alamat_sheets.dart';
 
@@ -77,6 +78,16 @@ class _ShippingScreenState extends State<ShippingScreen> {
   }
 
   /// Sheet "Pilih Alamat": daftar alamat tersimpan + ubah + tambah baru.
+  /// Ambil di warung selalu tersedia, walau alamat pengiriman belum diisi.
+  static const OpsiPaket _opsiAmbil = OpsiPaket(
+    id: 'ambil',
+    label: 'Ambil di warung',
+    eta: 'Siap dalam 10 menit',
+    ongkir: 0,
+    isPickup: true,
+    kurir: 'Ambil di warung',
+  );
+
   Future<void> _pilihAlamat() async {
     final picked = await showModalBottomSheet<Alamat>(
       context: context,
@@ -97,6 +108,7 @@ class _ShippingScreenState extends State<ShippingScreen> {
       _alamatPilih = picked;
       _destApi = Destinasi(idApi: picked.destinationId, label: picked.destinationLabel);
       _destLokal = kShippingDestinations[1];
+      _opsiApi = const [];
       _paketId = '';
       _muatTarif = true;
     });
@@ -120,8 +132,18 @@ class _ShippingScreenState extends State<ShippingScreen> {
       ];
 
   List<OpsiPaket> get _daftarPaket {
-    if (_alamatKosong) return const [];
-    return _destApi != null ? _opsiApi : _opsiLokal;
+    if (!_online) return _opsiLokal;
+    // Alamat belum dipilih: Ambil di warung tetap tersedia.
+    if (_alamatPilih == null) return const [_opsiAmbil];
+    // API ongkir gagal: pakai tarif lokal (perkiraan) + Ambil di warung.
+    if (_destApi == null) {
+      return [
+        for (final o in _opsiLokal)
+          if (!o.isPickup) o,
+        _opsiAmbil,
+      ];
+    }
+    return [..._opsiApi, _opsiAmbil];
   }
 
   /// Opsi kurir non-pickup dikelompokkan per kurir (JNE, J&T, dst).
@@ -191,6 +213,7 @@ class _ShippingScreenState extends State<ShippingScreen> {
       setState(() {
         _destApi = picked;
         _destLokal = kShippingDestinations[1];
+        _opsiApi = const [];
         _paketId = '';
         _muatTarif = true;
       });
@@ -209,6 +232,37 @@ class _ShippingScreenState extends State<ShippingScreen> {
     }
   }
 
+  Future<void> _bukaPilihanEkspedisi() async {
+    if (_alamatKosong) {
+      showPillToast(
+        context,
+        'Isi alamat pengiriman dulu untuk melihat pilihan ekspedisi.',
+      );
+      return;
+    }
+    final grup = _grupEkspedisi;
+    if (grup.isEmpty) {
+      showPillToast(context, 'Belum ada pilihan ekspedisi untuk alamat ini.');
+      return;
+    }
+    final picked = await showModalBottomSheet<OpsiPaket>(
+      context: context,
+      backgroundColor: AppColors.paper,
+      barrierColor: AppColors.scrim,
+      isScrollControlled: true,
+      sheetAnimationStyle: kSheetAnimationStyle,
+      constraints: const BoxConstraints(maxWidth: 448),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.sheet),
+        ),
+      ),
+      builder: (ctx) => _EkspedisiSheet(grup: grup, terpilih: _paket.id),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _paketId = picked.id);
+  }
+
   /// Tarif resmi dari RajaOngkir; gagal -> kembali ke tarif lokal.
   Future<void> _muatOngkirApi() async {
     final d = _destApi;
@@ -221,16 +275,7 @@ class _ShippingScreenState extends State<ShippingScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _opsiApi = [
-          ...opsi,
-          const OpsiPaket(
-            id: 'ambil',
-            label: 'Ambil di warung',
-            eta: 'Siap dalam 10 menit',
-            ongkir: 0,
-            isPickup: true,
-          ),
-        ];
+        _opsiApi = opsi;
         _muatTarif = false;
       });
     } on ApiException {
@@ -439,40 +484,11 @@ class _ShippingScreenState extends State<ShippingScreen> {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      if (_muatTarif || (_online && _alamatMuat))
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 20),
-                          child: Center(child: CircularProgressIndicator()),
-                        )
-                      else if (_alamatKosong)
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: AppColors.segmentBg,
-                            borderRadius: BorderRadius.circular(AppRadius.input),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Icon(
-                                Icons.location_on_outlined,
-                                size: 20,
-                                color: AppColors.mute,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  'Isi alamat pengiriman dulu untuk melihat pilihan ekspedisi.',
-                                  style: AppText.body.copyWith(
-                                    fontSize: 13,
-                                    color: AppColors.bodySoft,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      else ...[
+                      if (_muatTarif || (_online && _alamatMuat)) ...[
+                        const SkeletonBox(height: 64),
+                        const SizedBox(height: 8),
+                        const SkeletonBox(height: 64),
+                      ] else ...[
                         if (_opsiPickup.isNotEmpty) ...[
                           Padding(
                             padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
@@ -494,7 +510,36 @@ class _ShippingScreenState extends State<ShippingScreen> {
                             const SizedBox(height: 8),
                           ],
                         ],
-                        if (_grupEkspedisi.isNotEmpty) ...[
+                        if (_online && _alamatKosong)
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.segmentBg,
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.input),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Icon(
+                                  Icons.location_on_outlined,
+                                  size: 20,
+                                  color: AppColors.mute,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    'Isi alamat pengiriman dulu untuk melihat pilihan ekspedisi.',
+                                    style: AppText.body.copyWith(
+                                      fontSize: 13,
+                                      color: AppColors.bodySoft,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else if (_grupEkspedisi.isNotEmpty) ...[
                           Padding(
                             padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
                             child: Text(
@@ -503,30 +548,10 @@ class _ShippingScreenState extends State<ShippingScreen> {
                                   .copyWith(color: AppColors.mute),
                             ),
                           ),
-                          for (final g in _grupEkspedisi.entries) ...[
-                            if (g.key.isNotEmpty)
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(4, 2, 4, 6),
-                                child: Text(
-                                  g.key,
-                                  style: AppText.captionStrong.copyWith(
-                                    fontSize: 12,
-                                    color: AppColors.mute,
-                                  ),
-                                ),
-                              ),
-                            for (final o in g.value) ...[
-                              _PackageOption(
-                                label: o.label,
-                                eta: o.eta,
-                                ongkir: o.ongkir,
-                                isPickup: o.isPickup,
-                                selected: o.id == _paket.id,
-                                onTap: () => setState(() => _paketId = o.id),
-                              ),
-                              const SizedBox(height: 8),
-                            ],
-                          ],
+                          _EkspedisiSelector(
+                            paket: _paket.isPickup ? null : _paket,
+                            onTap: _bukaPilihanEkspedisi,
+                          ),
                         ],
                       ],
                     ],
@@ -536,9 +561,11 @@ class _ShippingScreenState extends State<ShippingScreen> {
             ),
           ),
           _BottomBar(
-            caption: _alamatKosong
-                ? 'Total · ongkir dihitung setelah pilih alamat'
-                : 'Total · ongkir ${_ongkir == 0 ? 'Gratis' : rupiah(_ongkir)}',
+            caption: _paket.isPickup
+                ? 'Total · ambil di warung'
+                : _alamatKosong
+                    ? 'Total · pilih ekspedisi setelah isi alamat'
+                    : 'Total · ongkir ${_ongkir == 0 ? 'Gratis' : rupiah(_ongkir)}',
             total: _total,
             label: 'Ke pembayaran',
             onTap: _lanjut,
@@ -721,6 +748,172 @@ class _PackageOption extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Kartu pilihan ekspedisi; tap membuka popup daftar kurir & layanan.
+class _EkspedisiSelector extends StatelessWidget {
+  const _EkspedisiSelector({required this.paket, required this.onTap});
+
+  final OpsiPaket? paket;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = paket;
+    return Semantics(
+      button: true,
+      label: p == null
+          ? 'Pilih ekspedisi'
+          : 'Pilihan ekspedisi ${p.label}, ${p.eta}, ongkir '
+              '${p.ongkir == 0 ? 'gratis' : rupiah(p.ongkir)}',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Material(
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.input),
+          side: const BorderSide(color: AppColors.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 60),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.local_shipping_outlined,
+                    size: 20,
+                    color: AppColors.accent,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          p == null ? 'Pilih ekspedisi' : p.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.bodyStrong.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          p == null ? 'Kurir & layanan' : p.eta,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.caption,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (p != null) ...[
+                    const SizedBox(width: 8),
+                    PriceText(
+                      p.ongkir,
+                      style: AppText.price.copyWith(fontSize: 14),
+                    ),
+                  ],
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.expand_more,
+                    size: 20,
+                    color: AppColors.mute,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Popup daftar ekspedisi dikelompokkan per kurir.
+class _EkspedisiSheet extends StatelessWidget {
+  const _EkspedisiSheet({required this.grup, required this.terpilih});
+
+  final Map<String, List<OpsiPaket>> grup;
+  final String terpilih;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.inputBorder,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 8, 4),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text('Pilih ekspedisi', style: AppText.h3),
+                ),
+                AppIconButton(
+                  icon: Icons.close,
+                  semanticLabel: 'Tutup',
+                  onPressed: () => Navigator.of(context).pop(),
+                  bordered: false,
+                  background: Colors.transparent,
+                ),
+              ],
+            ),
+          ),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              children: [
+                for (final g in grup.entries) ...[
+                  if (g.key.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
+                      child: Text(
+                        g.key,
+                        style: AppText.captionStrong.copyWith(
+                          fontSize: 12,
+                          color: AppColors.mute,
+                        ),
+                      ),
+                    ),
+                  for (final o in g.value) ...[
+                    _PackageOption(
+                      label: o.label,
+                      eta: o.eta,
+                      ongkir: o.ongkir,
+                      isPickup: o.isPickup,
+                      selected: o.id == terpilih,
+                      onTap: () => Navigator.of(context).pop(o),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

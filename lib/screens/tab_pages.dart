@@ -8,6 +8,7 @@ import '../theme/theme.dart';
 import '../utils/format.dart';
 import '../utils/launcher.dart';
 import '../widgets/common.dart';
+import '../widgets/skeleton.dart';
 import 'nota_screen.dart';
 
 /// 09. Riwayat belanja: filter Semua / Diproses / Selesai dan kartu nota.
@@ -101,7 +102,7 @@ class _HistoryPageState extends State<HistoryPage> {
                   listenable: TransactionStore.instance,
                   builder: (context, _) {
                     if (_orders.aktif && _api == null && _galat == null) {
-                      return const Center(child: CircularProgressIndicator());
+                      return const SkeletonList(count: 3);
                     }
                     // Server gagal -> tampilkan riwayat lokal sebagai cadangan.
                     final items =

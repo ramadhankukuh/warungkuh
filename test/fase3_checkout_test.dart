@@ -49,9 +49,12 @@ void main() {
     expect(find.text('Isi alamat pengiriman dulu.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
 
-    // Ganti paket ke Ekspres -> ongkir 9.000.
+    // Ganti paket ke Ekspres lewat popup ekspedisi -> ongkir 9.000.
+    await tester.tap(find.text('Reguler'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pilih ekspedisi'), findsOneWidget);
     await tester.tap(find.text('Ekspres'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.textContaining('Total · ongkir Rp 9.000'), findsOneWidget);
 
     // Ganti tujuan ke Pedurungan (+3.500) -> ongkir 12.500.
@@ -70,7 +73,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Ambil di warung'));
     await tester.pump();
-    expect(find.textContaining('Total · ongkir Gratis'), findsOneWidget);
+    expect(find.textContaining('Total · ambil di warung'), findsOneWidget);
 
     await tester.tap(find.text('Ke pembayaran'));
     await tester.pumpAndSettle();
