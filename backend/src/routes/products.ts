@@ -9,7 +9,7 @@ products.get('/products', async (c) => {
   const db = getDb(c.env);
   const { rows } = await db.execute(
     `SELECT id, nama, nama_lengkap, subtitle, kategori, kategori_label,
-            harga, stok, deskripsi, gambar
+            harga, stok, berat_gram, deskripsi, gambar
        FROM produk
       WHERE aktif = 1
       ORDER BY id`,

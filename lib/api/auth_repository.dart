@@ -113,14 +113,20 @@ class AuthRepository {
 
   Future<void> updateCredentials({
     required String username,
-    required String password,
+    String? password,
   }) async {
-    if (!_aktif) return _updateLokal(username: username, password: password);
+    if (!_aktif) {
+      return _updateLokal(username: username, password: password ?? '');
+    }
     final token = await _tokens.read();
     if (token == null) throw ApiException('Sesi berakhir, silakan login ulang');
     final data = await _client.putJson(
       '/me',
-      {'username': username, 'password': password},
+      {
+        'username': username,
+        // Password kosong = tidak diganti (backend lewati bila tidak dikirim).
+        if (password != null && password.isNotEmpty) 'password': password,
+      },
       token: token,
     );
     await _simpanProfil(data['user'] as Map<String, dynamic>);

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../api/addresses_repository.dart';
+import '../env.dart';
 import '../services/auth_service.dart';
 import '../theme/theme.dart';
+import '../widgets/alamat_sheets.dart';
 import '../widgets/common.dart';
 import 'login_screen.dart';
 
@@ -23,6 +26,7 @@ class _AccountPageState extends State<AccountPage> {
   final _pass2 = TextEditingController();
 
   UserProfile? _profile;
+  Alamat? _alamatUtama;
   bool _obscure1 = true;
   bool _obscure2 = true;
   bool _busy = false;
@@ -31,6 +35,7 @@ class _AccountPageState extends State<AccountPage> {
   void initState() {
     super.initState();
     _loadProfile();
+    if (apiBaseUrl.isNotEmpty) _muatAlamatUtama();
   }
 
   @override
@@ -50,6 +55,40 @@ class _AccountPageState extends State<AccountPage> {
     });
   }
 
+  /// Alamat utama untuk pratinjau; daftar lengkap dikelola di sheet.
+  Future<void> _muatAlamatUtama() async {
+    try {
+      final daftar = await AddressRepository().daftar();
+      if (!mounted) return;
+      setState(() {
+        _alamatUtama = daftar.isEmpty ? null : daftar.first;
+      });
+    } on ApiException {
+      if (!mounted) return;
+      setState(() => _alamatUtama = null);
+    }
+  }
+
+  /// Buka pengelolaan alamat (pilih/ubah/set utama/tambah).
+  Future<void> _kelolaAlamat() async {
+    await showModalBottomSheet<Alamat>(
+      context: context,
+      backgroundColor: AppColors.paper,
+      barrierColor: AppColors.scrim,
+      isScrollControlled: true,
+      sheetAnimationStyle: kSheetAnimationStyle,
+      constraints: const BoxConstraints(maxWidth: 448),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.sheet),
+        ),
+      ),
+      builder: (ctx) => AlamatSheet(terpilih: _alamatUtama),
+    );
+    if (!mounted) return;
+    _muatAlamatUtama();
+  }
+
   Future<void> _update() async {
     if (_busy) return;
     if (!_formKey.currentState!.validate()) return;
@@ -57,7 +96,7 @@ class _AccountPageState extends State<AccountPage> {
     try {
       await AuthService.updateCredentials(
         username: _user.text.trim(),
-        password: _pass.text,
+        password: _pass.text.isEmpty ? null : _pass.text,
       );
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -184,6 +223,19 @@ class _AccountPageState extends State<AccountPage> {
                 ],
               ),
               const SizedBox(height: 24),
+              if (apiBaseUrl.isNotEmpty) ...[
+                Text(
+                  'Alamat pengiriman',
+                  style: AppText.label.copyWith(color: AppColors.mute),
+                ),
+                const SizedBox(height: 10),
+                AlamatCard(
+                  alamat: _alamatUtama,
+                  muat: false,
+                  onTap: _kelolaAlamat,
+                ),
+                const SizedBox(height: 24),
+              ],
               Text(
                 'Update user & password',
                 style: AppText.label.copyWith(color: AppColors.mute),
@@ -195,7 +247,7 @@ class _AccountPageState extends State<AccountPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     AppField(
-                      label: 'User',
+                      label: 'Username',
                       controller: _user,
                       autocorrect: false,
                       textInputAction: TextInputAction.next,
@@ -216,7 +268,8 @@ class _AccountPageState extends State<AccountPage> {
                       obscureText: _obscure1,
                       textInputAction: TextInputAction.next,
                       autocorrect: false,
-                      helperText: 'Minimal 6 karakter.',
+                      helperText:
+                          'Kosongkan bila tidak ingin ganti password (minimal 6 karakter).',
                       suffix: IconButton(
                         tooltip: _obscure1
                             ? 'Tampilkan password'
@@ -231,7 +284,8 @@ class _AccountPageState extends State<AccountPage> {
                         onPressed: () => setState(() => _obscure1 = !_obscure1),
                       ),
                       validator: (v) {
-                        if (v == null || v.length < 6) {
+                        // Kosong = biarkan password lama.
+                        if (v != null && v.isNotEmpty && v.length < 6) {
                           return 'Password minimal 6 karakter';
                         }
                         return null;
@@ -259,6 +313,7 @@ class _AccountPageState extends State<AccountPage> {
                         onPressed: () => setState(() => _obscure2 = !_obscure2),
                       ),
                       validator: (v) {
+                        if (_pass.text.isEmpty) return null;
                         if (v == null || v.isEmpty) {
                           return 'Ulangi password wajib diisi';
                         }
@@ -276,7 +331,7 @@ class _AccountPageState extends State<AccountPage> {
                 children: [
                   Expanded(
                     child: AppButton(
-                      label: 'Cancel',
+                      label: 'Batal',
                       variant: AppButtonVariant.outline,
                       onPressed: _busy ? null : _cancel,
                     ),
@@ -284,7 +339,7 @@ class _AccountPageState extends State<AccountPage> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: AppButton(
-                      label: 'Update',
+                      label: 'Simpan',
                       loading: _busy,
                       onPressed: _update,
                     ),

@@ -45,7 +45,6 @@ class AuthService {
 
   static Future<void> updateCredentials({
     required String username,
-    required String password,
-  }) =>
-      _r.updateCredentials(username: username, password: password);
+    String? password,
+  }) => _r.updateCredentials(username: username, password: password);
 }

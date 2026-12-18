@@ -29,6 +29,7 @@ class ProductsRepository {
         categoryLabel: (j['kategori_label'] ?? '') as String,
         price: (j['harga'] as num).toInt(),
         stock: (j['stok'] as num).toInt(),
+        beratGram: (j['berat_gram'] as num?)?.toInt() ?? 400,
         description: (j['deskripsi'] ?? '') as String,
         imageUrl: j['gambar'] as String,
       );

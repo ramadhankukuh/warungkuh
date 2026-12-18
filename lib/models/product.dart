@@ -13,6 +13,9 @@ class Product {
 
   /// Stok berkurang setelah transaksi selesai.
   int stock;
+
+  /// Berat per kemasan (gram), patokan hitung ongkir.
+  final int beratGram;
   final String description;
   final String imageUrl;
 
@@ -25,6 +28,7 @@ class Product {
     required this.categoryLabel,
     required this.price,
     required this.stock,
+    this.beratGram = 400,
     required this.description,
     required this.imageUrl,
   });
