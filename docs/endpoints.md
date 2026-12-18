@@ -37,7 +37,10 @@ Konstanta `ORIGIN_DESTINATION_ID` = ID RajaOngkir outlet RasaLoka (UDINUS, Semar
 
 | Method & path | Body/Query | Fungsi |
 |---|---|---|
-| `GET /shipping/destinations?q=` | `?q=nama daerah` | Cari ID tujuan (cache backend untuk hemat kuota) |
+| `GET /shipping/provinces` | - | Daftar provinsi (cache 24 jam) |
+| `GET /shipping/cities?provinceId=` | `?provinceId=id provinsi` | Daftar kota/kabupaten (cache 24 jam) |
+| `GET /shipping/districts?cityId=` | `?cityId=id kota` | Daftar kecamatan (cache 24 jam); ID ini dipakai sebagai `destinationId` |
+| `GET /shipping/destinations?q=` | `?q=nama daerah` | Cari ID tujuan level sub-district (cache backend untuk hemat kuota) |
 | `POST /shipping/cost` | `{destinationId, items:[{produkId, qty}]}` | `{beratGram, options[]}`: `kode`, `layanan`, `deskripsi`, `tarif`, `etd`. Fallback: `lib/data/shipping.dart` (label "perkiraan") |
 
 ## Pesanan (user)

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
@@ -625,8 +623,9 @@ class _PackageOption extends StatelessWidget {
   }
 }
 
-/// Sheet pilih tujuan: cari via RajaOngkir (bila API aktif),
-/// selalu ada daftar tujuan lokal sebagai cadangan.
+/// Sheet pilih tujuan bertingkat: Provinsi -> Kota/Kab -> Kecamatan
+/// (ID kecamatan dipakai untuk tarif resmi RajaOngkir). Tujuan lokal
+/// (perkiraan) tetap tersedia sebagai cadangan saat offline.
 class _TujuanSheet extends StatefulWidget {
   const _TujuanSheet({required this.initialLabel});
 
@@ -637,53 +636,68 @@ class _TujuanSheet extends StatefulWidget {
 }
 
 class _TujuanSheetState extends State<_TujuanSheet> {
-  final TextEditingController _search = TextEditingController();
   final ShippingRepository _shipping = ShippingRepository();
-  Timer? _debounce;
-  List<Destinasi> _hasilApi = const [];
-  bool _mencari = false;
+  Destinasi? _prov;
+  Destinasi? _kota;
+  List<Destinasi> _wilayah = const [];
+  bool _memuat = false;
   String? _error;
 
   @override
-  void dispose() {
-    _debounce?.cancel();
-    _search.dispose();
-    super.dispose();
-  }
-
-  void _onCari(String q) {
-    _debounce?.cancel();
-    if (!apiBaseUrl.isNotEmpty || q.trim().length < 3) {
-      setState(() {
-        _hasilApi = const [];
-        _mencari = false;
-        _error = null;
-      });
-      return;
+  void initState() {
+    super.initState();
+    if (apiBaseUrl.isEmpty) {
+      _error = 'Butuh koneksi backend untuk pilih tujuan resmi.';
+    } else {
+      _muat(_shipping.ambilProvinsi);
     }
-    _debounce = Timer(const Duration(milliseconds: 400), _cari);
   }
 
-  Future<void> _cari() async {
+  Future<void> _muat(Future<List<Destinasi>> Function() ambil) async {
     setState(() {
-      _mencari = true;
+      _memuat = true;
       _error = null;
     });
     try {
-      final hasil = await _shipping.cariDestinasi(_search.text.trim());
+      final hasil = await ambil();
       if (!mounted) return;
       setState(() {
-        _hasilApi = hasil;
-        _mencari = false;
+        _wilayah = hasil;
+        _memuat = false;
       });
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
-        _hasilApi = const [];
-        _mencari = false;
+        _memuat = false;
         _error = e.message;
       });
     }
+  }
+
+  void _pilihWilayah(Destinasi d) {
+    final tahap = _prov == null ? 0 : (_kota == null ? 1 : 2);
+    if (tahap == 0) {
+      _prov = d;
+      _muat(() => _shipping.ambilKota(d.idApi!));
+    } else if (tahap == 1) {
+      _kota = d;
+      _muat(() => _shipping.ambilKecamatan(d.idApi!));
+    } else {
+      Navigator.of(context).pop(Destinasi(
+        idApi: d.idApi,
+        label: '${d.label}, ${_kota!.label}, ${_prov!.label}',
+      ));
+    }
+  }
+
+  void _kembaliKe(int tahap) {
+    setState(() {
+      _prov = tahap == 0 ? null : _prov;
+      _kota = tahap <= 1 ? null : _kota;
+      _wilayah = const [];
+      _error = null;
+    });
+    _muat(tahap == 0 ? _shipping.ambilProvinsi : () => _shipping.ambilKota(_prov!.idApi!));
   }
 
   List<Destinasi> get _lokal => [
@@ -694,6 +708,9 @@ class _TujuanSheetState extends State<_TujuanSheet> {
             faktorJarak: d.faktorJarak,
           ),
       ];
+
+  String get _judulDaftar =>
+      _prov == null ? 'Pilih provinsi' : (_kota == null ? 'Pilih kota/kabupaten' : 'Pilih kecamatan');
 
   @override
   Widget build(BuildContext context) {
@@ -737,14 +754,24 @@ class _TujuanSheetState extends State<_TujuanSheet> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: AppField(
-                label: 'Cari tujuan',
-                hint: 'Cari kecamatan/kota (mis. Semarang)',
-                controller: _search,
-                textInputAction: TextInputAction.search,
-                showLabel: false,
-                onChanged: _onCari,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  _TahapChip(
+                    label: 'Provinsi',
+                    aktif: _prov == null,
+                    onTap: _prov == null ? null : () => _kembaliKe(0),
+                  ),
+                  const _TahapPemisah(),
+                  _TahapChip(
+                    label: 'Kota/Kab',
+                    aktif: _prov != null && _kota == null,
+                    onTap: _prov != null && _kota != null ? () => _kembaliKe(1) : null,
+                  ),
+                  const _TahapPemisah(),
+                  _TahapChip(label: 'Kecamatan', aktif: _kota != null, onTap: null),
+                ],
               ),
             ),
             Flexible(
@@ -752,40 +779,51 @@ class _TujuanSheetState extends State<_TujuanSheet> {
                 shrinkWrap: true,
                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
                 children: [
-                  if (_mencari)
+                  if (_memuat)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 24),
                       child: Center(child: CircularProgressIndicator()),
-                    ),
-                  if (_error != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
-                      child: Text(
-                        '$_error Tarif lokal tetap bisa dipilih.',
-                        style: AppText.caption.copyWith(color: AppColors.mute),
+                    )
+                  else ...[
+                    if (_error != null)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                        child: Text(
+                          '$_error Tarif lokal tetap bisa dipilih.',
+                          style: AppText.caption.copyWith(color: AppColors.mute),
+                        ),
+                      )
+                    else if (_wilayah.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                        child: Text(
+                          'Data tidak ditemukan.',
+                          style: AppText.caption.copyWith(color: AppColors.mute),
+                        ),
+                      )
+                    else ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                        child: Text(_judulDaftar, style: AppText.label),
                       ),
-                    ),
-                  if (_hasilApi.isNotEmpty) ...[
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(12, 4, 12, 4),
-                      child: Text('Hasil pencarian', style: AppText.label),
-                    ),
-                    for (final d in _hasilApi)
-                      _DestinationTile(
-                        label: d.label,
-                        subtitle: 'Sub-district · tarif resmi',
-                        selected: false,
-                        onTap: () => Navigator.of(context).pop(d),
-                      ),
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(12, 12, 12, 4),
-                      child: Text(
-                        'Tujuan lokal (perkiraan)',
-                        style: AppText.label,
-                      ),
-                    ),
+                      for (final d in _wilayah)
+                        _DestinationTile(
+                          label: d.label,
+                          subtitle: _subJudulWilayah(),
+                          selected: false,
+                          onTap: () => _pilihWilayah(d),
+                        ),
+                    ],
                   ],
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(12, 12, 12, 4),
+                    child: Text(
+                      'Tujuan lokal (perkiraan)',
+                      style: AppText.label,
+                    ),
+                  ),
                   for (final d in _lokal)
                     _DestinationTile(
                       label: d.label,
@@ -802,11 +840,68 @@ class _TujuanSheetState extends State<_TujuanSheet> {
     );
   }
 
+  String _subJudulWilayah() {
+    if (_kota != null) return 'Kecamatan di ${_kota!.label}';
+    if (_prov != null) return 'Kabupaten/Kota di ${_prov!.label}';
+    return 'Provinsi · tarif resmi RajaOngkir';
+  }
+
   String _subtileText(Destinasi d) {
     final tambahan = (d.faktorJarak ?? 0) == 0
         ? 'tanpa tambahan'
         : '+${rupiah(d.faktorJarak!)}';
     return '± ${d.jarakLabel} dari warung · $tambahan (perkiraan)';
+  }
+}
+
+/// Satu langkah pada breadcrumb pilihan wilayah.
+class _TahapChip extends StatelessWidget {
+  const _TahapChip({required this.label, required this.aktif, required this.onTap});
+
+  final String label;
+  final bool aktif;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final warna = aktif
+        ? AppColors.accent
+        : (onTap != null ? AppColors.mute : AppColors.inputBorder);
+    return Semantics(
+      button: onTap != null,
+      label: 'Tahap $label',
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            child: Text(
+              label,
+              style: AppText.captionStrong.copyWith(
+                fontSize: 13,
+                fontWeight: aktif ? FontWeight.w800 : FontWeight.w600,
+                color: warna,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TahapPemisah extends StatelessWidget {
+  const _TahapPemisah();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Text(
+      '›',
+      style: AppText.caption,
+    );
   }
 }
 

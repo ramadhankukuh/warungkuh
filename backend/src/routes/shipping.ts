@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { getDb } from '../db';
 import type { AppEnv } from '../lib/auth';
 import { requireAuth } from '../lib/auth';
-import { envProxy, cariDestinasi, hitungOngkir } from '../lib/rajaongkir';
+import { envProxy, cariDestinasi, hitungOngkir, daftarProvinsi, daftarKota, daftarKecamatan } from '../lib/rajaongkir';
 
 const shipping = new Hono<AppEnv>();
 
@@ -60,6 +60,45 @@ shipping.post('/cost', requireAuth, async (c) => {
     return c.json({ beratGram: berat, options });
   } catch {
     return c.json({ error: 'Tarif ongkir sedang tidak tersedia, coba lagi nanti' }, 502);
+  }
+});
+
+// Hierarki wilayah untuk pilihan tujuan bertingkat (cache 24 jam di proxy).
+shipping.get('/provinces', requireAuth, async (c) => {
+  const { apiKey, base } = envProxy(c.env);
+  if (!apiKey) return c.json({ error: 'Layanan ongkir belum dikonfigurasi di server' }, 500);
+  try {
+    return c.json({ wilayah: await daftarProvinsi(apiKey, base) });
+  } catch {
+    return c.json({ error: 'Gagal memuat provinsi, coba lagi nanti' }, 502);
+  }
+});
+
+shipping.get('/cities', requireAuth, async (c) => {
+  const { apiKey, base } = envProxy(c.env);
+  if (!apiKey) return c.json({ error: 'Layanan ongkir belum dikonfigurasi di server' }, 500);
+  const provinceId = Number(c.req.query('provinceId'));
+  if (!Number.isInteger(provinceId) || provinceId < 1) {
+    return c.json({ error: 'Provinsi tidak valid' }, 400);
+  }
+  try {
+    return c.json({ wilayah: await daftarKota(apiKey, base, provinceId) });
+  } catch {
+    return c.json({ error: 'Gagal memuat kota/kabupaten, coba lagi nanti' }, 502);
+  }
+});
+
+shipping.get('/districts', requireAuth, async (c) => {
+  const { apiKey, base } = envProxy(c.env);
+  if (!apiKey) return c.json({ error: 'Layanan ongkir belum dikonfigurasi di server' }, 500);
+  const cityId = Number(c.req.query('cityId'));
+  if (!Number.isInteger(cityId) || cityId < 1) {
+    return c.json({ error: 'Kota/kabupaten tidak valid' }, 400);
+  }
+  try {
+    return c.json({ wilayah: await daftarKecamatan(apiKey, base, cityId) });
+  } catch {
+    return c.json({ error: 'Gagal memuat kecamatan, coba lagi nanti' }, 502);
   }
 });
 

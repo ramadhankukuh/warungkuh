@@ -73,6 +73,28 @@ class ShippingRepository {
         .toList();
   }
 
+  /// Daftar wilayah (provinsi/kota/kecamatan) untuk pilihan bertingkat.
+  Future<List<Destinasi>> ambilWilayah(String path) async {
+    final token = await _tokens.read();
+    if (token == null) throw ApiException('Sesi berakhir, silakan login ulang');
+    final data = await _client.getJson('/shipping/$path', token: token);
+    final list = (data['wilayah'] as List).cast<Map<String, dynamic>>();
+    return list
+        .map((j) => Destinasi(
+              idApi: (j['id'] as num).toInt(),
+              label: (j['nama'] ?? '') as String,
+            ))
+        .toList();
+  }
+
+  Future<List<Destinasi>> ambilProvinsi() => ambilWilayah('provinces');
+
+  Future<List<Destinasi>> ambilKota(int provinceId) =>
+      ambilWilayah('cities?provinceId=$provinceId');
+
+  Future<List<Destinasi>> ambilKecamatan(int cityId) =>
+      ambilWilayah('districts?cityId=$cityId');
+
   /// Opsi kurir + tarif dari backend; berat dihitung server dari produk.
   Future<List<OpsiPaket>> hitungOngkir({
     required int destinationId,

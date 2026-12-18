@@ -94,6 +94,35 @@ void main() {
     expect(hasil.single.label, contains('Bandungrejo'));
   });
 
+  test('wilayah bertingkat ter-map ke Destinasi', () async {
+    final tokens = TokenStore();
+    await tokens.write('tok');
+    final paths = <String>[];
+    final repo = ShippingRepository(
+      tokens: tokens,
+      client: ApiClient(
+        baseUrl: 'http://tes.local',
+        client: MockClient((req) async {
+          paths.add('${req.url.path}?${req.url.query}');
+          return http.Response(
+            jsonEncode({
+              'wilayah': [
+                {'id': 12, 'nama': 'JAWA TENGAH'},
+              ],
+            }),
+            200,
+          );
+        }),
+      ),
+    );
+    final prov = await repo.ambilProvinsi();
+    final kota = await repo.ambilKota(12);
+    expect(paths, ['/shipping/provinces?', '/shipping/cities?provinceId=12']);
+    expect(prov.single.idApi, 12);
+    expect(prov.single.dariApi, isTrue);
+    expect(kota.single.label, 'JAWA TENGAH');
+  });
+
   test('server gagal -> ApiException (screen fallback ke tarif lokal)', () async {
     final tokens = TokenStore();
     await tokens.write('tok');
