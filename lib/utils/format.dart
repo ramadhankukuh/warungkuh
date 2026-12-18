@@ -61,9 +61,9 @@ String formatRupiahRingkas(int value) {
   return '$value';
 }
 
-/// Nomor nota: WK-2026-0001
+/// Nomor nota: RL-2026-0001
 String invoiceNumber(DateTime d, int seq) =>
-    'WK-${d.year}-${seq.toString().padLeft(4, '0')}';
+    'RL-${d.year}-${seq.toString().padLeft(4, '0')}';
 
 /// "Rp28.500" (tanpa spasi).
 String rupiahTight(int value) => rupiah(value).replaceFirst('Rp ', 'Rp');

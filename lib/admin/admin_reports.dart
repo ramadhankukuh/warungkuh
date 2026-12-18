@@ -117,20 +117,20 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
           : 'Semua transaksi';
       if (format == 'Excel') {
         await bagikanFile(
-          nama: 'laporan-warungkuh.xlsx',
+          nama: 'laporan-rasaloka.xlsx',
           bytes: excelBytes(rows),
           mimeType:
               'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         );
       } else {
         final bytes = await buatPdfTabel(
-          judul: 'Laporan Penjualan WarungKuh',
+          judul: 'Laporan Penjualan RasaLoka',
           subjudul: '$periode · ${tx.length} transaksi',
           headers: rows.first,
           rows: rows.sublist(1),
           footnote: 'Total: ${rupiah(total)}',
         );
-        await Printing.sharePdf(bytes: bytes, filename: 'laporan-warungkuh.pdf');
+        await Printing.sharePdf(bytes: bytes, filename: 'laporan-rasaloka.pdf');
       }
       if (!mounted) return;
       showPillToast(context, 'Laporan $format siap dibagikan.');

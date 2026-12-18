@@ -2,7 +2,7 @@
 
 Cloudflare Workers + Hono. Semua JSON. Auth: header `Authorization: Bearer <JWT>` (HS256, 7 hari).
 Respons error: `{ "error": "pesan Indonesia" }` dengan status HTTP sesuai.
-Konstanta `ORIGIN_DESTINATION_ID` = ID RajaOngkir warung (Bandungrejo, Mranggen, Demak).
+Konstanta `ORIGIN_DESTINATION_ID` = ID RajaOngkir outlet RasaLoka (UDINUS, Semarang) = `65042`.
 
 ## Legal (publik)
 

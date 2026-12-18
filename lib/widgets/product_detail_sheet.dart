@@ -19,17 +19,15 @@ class ProductDetailSheet extends StatelessWidget {
 
   List<(String, String)> _specs() {
     if (product.category == 'minuman') {
-      final isKopi = product.name.toLowerCase().contains('kopi');
-      final isJumbo = product.name.toLowerCase().contains('jumbo');
-      return [
-        ('Ukuran', isJumbo ? 'Cup 22oz' : 'Cup 16oz'),
-        ('Disajikan', isKopi ? 'Panas' : 'Dingin'),
-        ('Gula', isKopi ? 'Tanpa gula' : 'Normal'),
+      return const [
+        ('Porsi', '1 gelas'),
+        ('Disajikan', 'Hangat'),
+        ('Isi', 'Rempah pilihan'),
       ];
     }
-    return [
+    return const [
       ('Porsi', '1 porsi'),
-      ('Disajikan', 'Hangat'),
+      ('Disajikan', 'Siap santap'),
       ('Isi', 'Sesuai menu'),
     ];
   }
@@ -37,7 +35,7 @@ class ProductDetailSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final available = remaining > 0;
-    final unit = product.category == 'minuman' ? 'cup' : 'porsi';
+    final unit = product.category == 'minuman' ? 'gelas' : 'porsi';
     final specs = _specs();
 
     return FractionallySizedBox(

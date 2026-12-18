@@ -197,14 +197,14 @@ class _LoginScreenState extends State<LoginScreen> {
                           height: 56,
                           fit: BoxFit.contain,
                           cacheWidth: 112,
-                          semanticLabel: 'Logo WarungKuh',
+                          semanticLabel: 'Logo RasaLoka',
                         ),
                       ),
                       const SizedBox(height: 20),
                       Text(
                         _isRegister
-                            ? 'Daftar ke WarungKuh'
-                            : 'Masuk ke WarungKuh',
+                            ? 'Daftar ke RasaLoka'
+                            : 'Masuk ke RasaLoka',
                         style: const TextStyle(
                           fontFamily: AppText.family,
                           fontSize: 28,
@@ -218,7 +218,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       Text(
                         _isRegister
                             ? 'Buat akun untuk mulai memesan.'
-                            : 'Pesan es teh dan jajanan tanpa antre.',
+                            : 'Pesan oleh-oleh khas Semarang tanpa ribet.',
                         style: AppText.body.copyWith(color: AppColors.mute),
                       ),
                       const SizedBox(height: 28),

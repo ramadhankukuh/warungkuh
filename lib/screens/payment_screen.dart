@@ -700,7 +700,7 @@ class _MethodTransfer extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             const Text(
-                              'BCA a.n. WarungKuh',
+                              'BCA a.n. RasaLoka',
                               style: TextStyle(
                                 fontFamily: AppText.family,
                                 fontSize: 12,

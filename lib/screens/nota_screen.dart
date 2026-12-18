@@ -67,7 +67,7 @@ class _NotaScreenState extends State<NotaScreen> {
       return 'Pesananmu sedang diproses dan dibayar tunai saat pesanan tiba.';
     }
     if (data.isCompleted) {
-      return 'Pesanan sudah selesai. Terima kasih sudah berbelanja di WarungKuh.';
+      return 'Pesanan sudah selesai. Terima kasih sudah berbelanja di RasaLoka.';
     }
     return 'Pesananmu sedang diproses.';
   }

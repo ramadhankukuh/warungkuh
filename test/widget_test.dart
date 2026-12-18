@@ -8,14 +8,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:warungkuh_pos/main.dart';
+import 'package:rasaloka_pos/main.dart';
 
 void main() {
-  testWidgets('displays the WarungKuh splash screen', (WidgetTester tester) async {
+  testWidgets('menampilkan splash screen RasaLoka', (WidgetTester tester) async {
     // Build our app and trigger a frame.
-    await tester.pumpWidget(const WarungKuhApp());
+    await tester.pumpWidget(const RasaLokaApp());
 
-    expect(find.text('WarungKuh'), findsOneWidget);
+    expect(find.text('RasaLoka'), findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 2400));
     await tester.pump(const Duration(milliseconds: 500));

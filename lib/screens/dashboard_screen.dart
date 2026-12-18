@@ -150,7 +150,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         await openExternal(context, Uri(scheme: 'tel', path: kStorePhone));
         break;
       case 'sms':
-        const body = 'Halo WarungKuh, saya ingin memesan: ';
+        const body = 'Halo RasaLoka, saya ingin memesan: ';
         await openExternal(
           context,
           Uri.parse('sms:$kStorePhone?body=${Uri.encodeComponent(body)}'),

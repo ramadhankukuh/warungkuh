@@ -4,9 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:warungkuh_pos/api/api_client.dart';
-import 'package:warungkuh_pos/api/auth_repository.dart';
-import 'package:warungkuh_pos/api/token_store.dart';
+import 'package:rasaloka_pos/api/api_client.dart';
+import 'package:rasaloka_pos/api/auth_repository.dart';
+import 'package:rasaloka_pos/api/token_store.dart';
 
 import 'helpers/secure_storage_mock.dart';
 

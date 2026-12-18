@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:warungkuh_pos/api/api_client.dart';
-import 'package:warungkuh_pos/api/products_repository.dart';
-import 'package:warungkuh_pos/data/products.dart';
+import 'package:rasaloka_pos/api/api_client.dart';
+import 'package:rasaloka_pos/api/products_repository.dart';
+import 'package:rasaloka_pos/data/products.dart';
 
 void main() {
   Map<String, dynamic> produkJson(String id) => {
@@ -51,6 +51,6 @@ void main() {
   test('mode offline (tanpa API_BASE_URL) -> null tanpa panggil jaringan', () async {
     final repo = ProductsRepository(client: ApiClient(baseUrl: ''));
     expect(await repo.fetchProducts(), isNull);
-    expect(kProducts.length, 6);
+    expect(kProducts.length, 5);
   });
 }

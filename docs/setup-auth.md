@@ -6,7 +6,7 @@ Nilai client ID **tidak boleh dikarang** — ikuti langkah ini pakai akunmu send
 
 ## Google Sign-In
 
-1. Buka [Google Cloud Console](https://console.cloud.google.com/) → buat project (mis. `warungkuh`).
+1. Buka [Google Cloud Console](https://console.cloud.google.com/) → pakai project `60823993819`.
 2. **OAuth consent screen**: External, isi nama app, email developer. Status Testing cukup untuk demo (tambahkan akun penguji sebagai Test user).
 3. **Credentials → Create OAuth client ID**:
    - Tipe **Web application** → ini jadi `GOOGLE_CLIENT_ID` di `backend/.dev.vars`.

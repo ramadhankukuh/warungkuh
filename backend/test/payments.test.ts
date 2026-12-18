@@ -7,7 +7,7 @@ import { petakanStatusMidtrans, verifikasiSignature } from '../src/lib/midtrans.
 
 test('verifikasiSignature: cocok hash SHA512, tolak signature salah', async () => {
   const serverKey = 'SB-Mid-server-tes';
-  const orderId = 'WK-2026-0001-1766123456789';
+  const orderId = 'RL-2026-0001-1766123456789';
   const statusCode = '200';
   const grossAmount = '14000';
   const benar = createHash('sha512')

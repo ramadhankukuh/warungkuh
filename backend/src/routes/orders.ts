@@ -139,7 +139,7 @@ orders.post('/', requireAuth, async (c) => {
     sql: 'SELECT COALESCE(MAX(id), 0) + 1 AS n FROM jual',
     args: [],
   });
-  const invoice = `WK-${new Date().getFullYear()}-${String(Number(mx[0].n)).padStart(4, '0')}`;
+  const invoice = `RL-${new Date().getFullYear()}-${String(Number(mx[0].n)).padStart(4, '0')}`;
   const status = metode === 'cod' ? 'diproses' : 'menunggu_bayar';
 
   const hasil = await db.batch(

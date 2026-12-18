@@ -19,7 +19,7 @@ class AdminCustomersPage extends StatefulWidget {
 class _AdminCustomersPageState extends State<AdminCustomersPage> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
-  List<AdminCustomer> _customers = List.of(kSampleCustomers);
+  List<AdminCustomer> _customers = <AdminCustomer>[];
 
   @override
   void initState() {
@@ -43,9 +43,8 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
     try {
       final accounts = await AuthService.registeredAccounts();
       if (!mounted) return;
-      final merged = List<AdminCustomer>.of(kSampleCustomers);
-      final usernames =
-          merged.map((c) => c.username.toLowerCase()).toSet();
+      final merged = <AdminCustomer>[];
+      final usernames = <String>{};
       for (final a in accounts) {
         if (a.role == 'admin') continue;
         final u = a.username.trim();
@@ -64,7 +63,7 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
       }
       setState(() => _customers = merged);
     } catch (_) {
-      // Data contoh tetap tampil bila akun lokal tidak terbaca.
+      // Biarkan daftar kosong bila akun lokal tidak terbaca.
     }
   }
 

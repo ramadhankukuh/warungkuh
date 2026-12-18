@@ -55,7 +55,7 @@ class _SplashScreenState extends State<SplashScreen> {
                       height: 132,
                       fit: BoxFit.contain,
                       cacheWidth: 264,
-                      semanticLabel: 'Logo WarungKuh',
+                      semanticLabel: 'Logo RasaLoka',
                     ),
                     const SizedBox(height: 28),
                     Text(
@@ -69,13 +69,13 @@ class _SplashScreenState extends State<SplashScreen> {
                     ),
                     const SizedBox(height: 2),
                     const Text(
-                      'WarungKuh',
+                      'RasaLoka',
                       textAlign: TextAlign.center,
                       style: AppText.displayLarge,
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Es teh, lumpia, dan jajanan hangat\ndari Bandungrejo, Mranggen.',
+                      'Oleh-oleh khas Semarang,\ndari lumpia hingga wedang rempah.',
                       textAlign: TextAlign.center,
                       style: AppText.body.copyWith(
                         fontWeight: FontWeight.w500,
@@ -95,7 +95,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Semantics(
-                    label: 'Memuat menu',
+                    label: 'Memuat katalog',
                     child: Container(
                       width: 72,
                       height: 3,
@@ -118,7 +118,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'Menyiapkan menu',
+                    'Menyiapkan katalog',
                     style: AppText.captionStrong.copyWith(
                       fontWeight: FontWeight.w600,
                       color: AppColors.mute,

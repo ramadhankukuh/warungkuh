@@ -41,7 +41,7 @@ export async function verifikasiSignature(
 
 /**
  * Buat transaksi Snap. `grossAmount` harus integer rupiah sama dengan jual.total.
- * `orderId` unik, mis. WK-2026-0001-1766123456789.
+ * `orderId` unik, mis. RL-2026-0001-1766123456789.
  */
 export async function buatSnapTransaction(
   serverKey: string,

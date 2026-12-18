@@ -2,7 +2,7 @@
     <!-- Wajib untuk akses API backend di APK release. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="WarungKuh POS"
+        android:label="RasaLoka"
         android:name="${applicationName}"
         android:icon="@drawable/logo">
         <activity

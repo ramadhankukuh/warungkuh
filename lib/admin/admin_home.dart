@@ -58,7 +58,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
   }
 
   List<AdminTransaction> get _semuaTx => _tx ?? adminTransactions();
-  int get _jumlahKonsumen => _customers?.length ?? kSampleCustomers.length;
+  int get _jumlahKonsumen => _customers?.length ?? 0;
 
   @override
   Widget build(BuildContext context) {

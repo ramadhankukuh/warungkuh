@@ -387,11 +387,15 @@ class _OrderCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    rupiah(lines[i].total),
-                    style: AppText.bodyStrong.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: AppText.tabular,
+                  Flexible(
+                    child: Text(
+                      rupiah(lines[i].total),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.bodyStrong.copyWith(
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: AppText.tabular,
+                      ),
                     ),
                   ),
                 ],
@@ -736,7 +740,7 @@ class _TujuanSheetState extends State<_TujuanSheet> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: AppField(
                 label: 'Cari tujuan',
-                hint: 'Cari kecamatan/kota (mis. Mranggen)',
+                hint: 'Cari kecamatan/kota (mis. Semarang)',
                 controller: _search,
                 textInputAction: TextInputAction.search,
                 showLabel: false,

@@ -1,4 +1,4 @@
-# Laporan Proyek UAS — WarungKuh POS
+# Laporan Proyek UAS — RasaLoka POS
 
 > Draf. Isi `<…>` sebelum diunggah ke KULINO & Drive (sebelum tanda tangan absensi UAS).
 
@@ -9,13 +9,14 @@
 | Mahasiswa | `<nama>` (`<NIM>`, varian soal **NIM Genap**) |
 | Mata kuliah | Pemrograman Perangkat Bergerak — UDINUS |
 | Dosen | Ajib Susanto, M.Kom |
-| Studi kasus | UMKM **Warung Ajib**, Bandungrejo, Mranggen, Demak |
-| Aplikasi | WarungKuh POS (Android, Flutter) — ID aplikasi `id.web.kuh.rasaloka` |
+| Studi kasus | UMKM **RasaLoka**, outlet di kampus UDINUS, Jl. Imam Bonjol No. 207, Semarang |
+| Aplikasi | RasaLoka POS (Android, Flutter) — ID aplikasi `id.web.kuh.rasaloka` |
 | Repo | `ramadhankukuh/warungkuh`, branch `redesain-ui` |
 
 ## 2. Deskripsi Aplikasi
 
-WarungKuh POS memindahkan pemesanan Warung Ajib ke aplikasi Android: konsumen login,
+RasaLoka POS memindahkan pemesanan oleh-oleh khas Semarang (lumpia, bandeng presto,
+wingko babat, tahu bakso, wedang rempah) ke aplikasi Android: konsumen login,
 memilih produk, menghitung ongkir sungguhan, membayar online atau transfer/COD, dan
 menerima nota PDF. Pemilik warung memakai halaman admin untuk mengelola produk,
 mengonfirmasi pembayaran, dan mengunduh laporan penjualan.
@@ -38,14 +39,14 @@ dari klien tidak dipercaya. Role admin dicek di backend pada setiap rute `/admin
 ## 4. Database (Turso)
 
 Tabel sesuai soal: `user`, `konsumen`, `produk`, `jual`, `detailjual` — detail kolom
-dan relasi di [`docs/erd.md`](erd.md). Seed: 6 produk WarungKuh + 1 akun admin
+dan relasi di [`docs/erd.md`](erd.md). Seed: katalog RasaLoka (5 produk aktif) + 1 akun admin
 (password di-hash dari env `ADMIN_SEED_PASSWORD`).
 
 ## 5. Fitur (pemenuhan soal NIM Genap)
 
 **Aplikasi**
 1. Database MySQL/PostgreSQL di-hosting → Turso (libSQL/SQLite) via backend ✅
-2. Splash screen logo + teks selamat datang Warung Ajib ✅
+2. Splash screen logo + teks selamat datang di RasaLoka ✅
 3. Login tabel `user` + register + login Google (diverifikasi server) ✅
 4. Dashboard produk dari database ✅
 5. Menu pojok kanan atas: Call Center, SMS Center, Maps, Update User & Password, Logout ✅
@@ -91,8 +92,8 @@ PBKDF2, RajaOngkir (Komerce), Midtrans Snap sandbox, `pdf`/`printing` (nota & la
 
 ## 10. Kesimpulan & Saran
 
-`<…>` — mis. warung dapat catatan penjualan rapi pertama kalinya; saran lanjutan:
-Midtrans produksi, notifikasi WhatsApp, multi-cabang, rebrand ke "RasaLoka".
+`<…>` — mis. penjual oleh-oleh dapat catatan penjualan rapi pertama kalinya; saran lanjutan:
+Midtrans produksi, notifikasi WhatsApp, multi-cabang.
 
 ## Lampiran
 

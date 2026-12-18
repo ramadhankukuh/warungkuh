@@ -104,7 +104,7 @@ class _CatalogPageState extends State<CatalogPage> {
                     color: AppColors.mute,
                   ),
                 ),
-                const Text('Mau jajan apa?', style: AppText.h2),
+                const Text('Mau oleh-oleh apa?', style: AppText.h2),
               ],
             ),
           ),
@@ -147,7 +147,7 @@ class _CatalogPageState extends State<CatalogPage> {
                 ),
                 cursorColor: AppColors.accent,
                 decoration: const InputDecoration(
-                  hintText: 'Cari es teh, lumpia, kopi',
+                  hintText: 'Cari lumpia, bandeng, wingko',
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
@@ -188,8 +188,8 @@ class _CatalogPageState extends State<CatalogPage> {
   Widget _chips() {
     const options = <(String, String)>[
       ('semua', 'Semua'),
-      ('minuman', 'Minuman'),
       ('camilan', 'Camilan'),
+      ('minuman', 'Minuman'),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -249,7 +249,7 @@ class _CatalogPageState extends State<CatalogPage> {
                         padding: const EdgeInsets.symmetric(vertical: 48),
                         child: Center(
                           child: Text(
-                            'Menu tidak ditemukan',
+                            'Produk tidak ditemukan',
                             style: AppText.body.copyWith(color: AppColors.mute),
                           ),
                         ),

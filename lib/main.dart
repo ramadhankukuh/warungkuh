@@ -6,7 +6,7 @@ import 'theme/theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const WarungKuhApp());
+  runApp(const RasaLokaApp());
 }
 
 /// Agar scroll bisa dengan drag mouse (web / desktop) selain touch.
@@ -20,13 +20,13 @@ class _AppScrollBehavior extends MaterialScrollBehavior {
       };
 }
 
-class WarungKuhApp extends StatelessWidget {
-  const WarungKuhApp({super.key});
+class RasaLokaApp extends StatelessWidget {
+  const RasaLokaApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'WarungKuh',
+      title: 'RasaLoka',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       scrollBehavior: _AppScrollBehavior(),

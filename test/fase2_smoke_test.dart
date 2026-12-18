@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:warungkuh_pos/screens/dashboard_screen.dart';
-import 'package:warungkuh_pos/screens/login_screen.dart';
-import 'package:warungkuh_pos/theme/theme.dart';
-import 'package:warungkuh_pos/widgets/product_card.dart';
+import 'package:rasaloka_pos/screens/dashboard_screen.dart';
+import 'package:rasaloka_pos/screens/login_screen.dart';
+import 'package:rasaloka_pos/theme/theme.dart';
+import 'package:rasaloka_pos/widgets/product_card.dart';
 
 void main() {
   setUp(() {
@@ -31,11 +31,11 @@ void main() {
       theme: buildTheme(),
       home: const LoginScreen(),
     ));
-    expect(find.text('Masuk ke WarungKuh'), findsOneWidget);
+    expect(find.text('Masuk ke RasaLoka'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Daftar').first);
     await tester.pump();
-    expect(find.text('Daftar ke WarungKuh'), findsOneWidget);
+    expect(find.text('Daftar ke RasaLoka'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -47,11 +47,11 @@ void main() {
       home: const DashboardScreen(),
     ));
     await tester.pumpAndSettle();
-    expect(find.text('Mau jajan apa?'), findsOneWidget);
+    expect(find.text('Mau oleh-oleh apa?'), findsOneWidget);
     expect(find.text('Halo, Rama'), findsOneWidget);
 
     // Tap nama produk -> sheet deskripsi.
-    await tester.tap(find.text('Es Teh Jumbo'));
+    await tester.tap(find.text('Lumpia Semarang'));
     await tester.pumpAndSettle();
     expect(find.text('Tambah ke total'), findsOneWidget);
     await tester.tap(find.text('Tutup').first);

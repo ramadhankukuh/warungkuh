@@ -39,10 +39,10 @@ function validasiProduk(body: Record<string, unknown> | null) {
       nama,
       subtitle,
       kategori,
-      kategoriLabel: kategori === 'minuman' ? 'Minuman segar' : 'Jajanan & gorengan',
+      kategoriLabel: kategori === 'minuman' ? 'Minuman hangat' : 'Camilan khas',
       harga,
       stok,
-      deskripsi: deskripsi || 'Menu WarungKuh.',
+      deskripsi: deskripsi || 'Menu RasaLoka.',
       gambar,
     },
   };

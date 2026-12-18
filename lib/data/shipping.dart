@@ -1,4 +1,4 @@
-/// Tabel tarif pengiriman WarungKuh.
+/// Tabel tarif pengiriman lokal RasaLoka (cadangan tanpa RajaOngkir).
 ///
 /// Rumus: tarif dasar paket + faktor jarak tujuan.
 /// - Reguler Rp 5.000, Ekspres Rp 9.000, Ambil di warung Rp 0.
@@ -35,7 +35,7 @@ class ShippingDestination {
   final String label;
   final double jarakKm;
 
-  /// Tambahan biaya berdasarkan jarak dari warung (Permenungan tarif lokal).
+  /// Tambahan biaya berdasarkan jarak dari toko (perkiraan tarif lokal).
   final int faktorJarak;
 
   String get jarakLabel => '${jarakKm.toStringAsFixed(1).replaceAll('.', ',')} km';
@@ -62,36 +62,36 @@ const List<ShippingPackage> kShippingPackages = [
   ),
 ];
 
-/// Titik awal pengiriman: Bandungrejo, Mranggen, Demak.
+/// Titik awal pengiriman lokal: kampus UDINUS, Pendrikan Kidul, Semarang Tengah.
 const List<ShippingDestination> kShippingDestinations = [
   ShippingDestination(
-    label: 'Bandungrejo, Mranggen',
+    label: 'Semarang Tengah',
     jarakKm: 1.2,
     faktorJarak: 0,
   ),
   ShippingDestination(
-    label: 'Mranggen, Demak',
-    jarakKm: 3.2,
+    label: 'Semarang Timur',
+    jarakKm: 4.0,
     faktorJarak: 0,
   ),
   ShippingDestination(
-    label: 'Karangawen, Demak',
-    jarakKm: 6.5,
+    label: 'Tembalang, Semarang',
+    jarakKm: 6.0,
     faktorJarak: 2000,
   ),
   ShippingDestination(
     label: 'Pedurungan, Semarang',
-    jarakKm: 11.0,
+    jarakKm: 7.0,
     faktorJarak: 3500,
   ),
   ShippingDestination(
-    label: 'Demak Kota',
+    label: 'Ngaliyan, Semarang',
     jarakKm: 12.5,
     faktorJarak: 4000,
   ),
   ShippingDestination(
-    label: 'Semarang Timur',
-    jarakKm: 16.0,
+    label: 'Mranggen, Demak',
+    jarakKm: 15.5,
     faktorJarak: 6000,
   ),
 ];

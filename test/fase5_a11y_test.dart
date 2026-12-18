@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:warungkuh_pos/admin/admin_shell.dart';
-import 'package:warungkuh_pos/data/products.dart';
-import 'package:warungkuh_pos/models/cart.dart';
-import 'package:warungkuh_pos/models/receipt.dart';
-import 'package:warungkuh_pos/models/transaction_store.dart';
-import 'package:warungkuh_pos/screens/account_page.dart';
-import 'package:warungkuh_pos/screens/dashboard_screen.dart';
-import 'package:warungkuh_pos/screens/login_screen.dart';
-import 'package:warungkuh_pos/screens/nota_screen.dart';
-import 'package:warungkuh_pos/screens/payment_screen.dart';
-import 'package:warungkuh_pos/screens/shipping_screen.dart';
-import 'package:warungkuh_pos/theme/theme.dart';
-import 'package:warungkuh_pos/widgets/product_detail_sheet.dart';
+import 'package:rasaloka_pos/admin/admin_shell.dart';
+import 'package:rasaloka_pos/data/products.dart';
+import 'package:rasaloka_pos/models/cart.dart';
+import 'package:rasaloka_pos/models/receipt.dart';
+import 'package:rasaloka_pos/models/transaction_store.dart';
+import 'package:rasaloka_pos/screens/account_page.dart';
+import 'package:rasaloka_pos/screens/dashboard_screen.dart';
+import 'package:rasaloka_pos/screens/login_screen.dart';
+import 'package:rasaloka_pos/screens/nota_screen.dart';
+import 'package:rasaloka_pos/screens/payment_screen.dart';
+import 'package:rasaloka_pos/screens/shipping_screen.dart';
+import 'package:rasaloka_pos/theme/theme.dart';
+import 'package:rasaloka_pos/widgets/product_detail_sheet.dart';
 
 /// Fase 5: tidak ada layout exception pada 360x640 dan 411x891,
 /// dengan textScale 100% maupun 200%.

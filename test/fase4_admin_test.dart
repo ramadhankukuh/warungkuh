@@ -9,12 +9,12 @@ import 'package:http/testing.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
-import 'package:warungkuh_pos/admin/admin_shell.dart';
-import 'package:warungkuh_pos/api/api_client.dart';
-import 'package:warungkuh_pos/api/auth_repository.dart';
-import 'package:warungkuh_pos/screens/login_screen.dart';
-import 'package:warungkuh_pos/screens/splash_screen.dart';
-import 'package:warungkuh_pos/theme/theme.dart';
+import 'package:rasaloka_pos/admin/admin_shell.dart';
+import 'package:rasaloka_pos/api/api_client.dart';
+import 'package:rasaloka_pos/api/auth_repository.dart';
+import 'package:rasaloka_pos/screens/login_screen.dart';
+import 'package:rasaloka_pos/screens/splash_screen.dart';
+import 'package:rasaloka_pos/theme/theme.dart';
 
 import 'helpers/secure_storage_mock.dart';
 
@@ -68,7 +68,7 @@ void main() {
                 'token': 'tok-admin',
                 'user': {
                   'id': 1,
-                  'nama': 'Admin WarungKuh',
+                  'nama': 'Admin RasaLoka',
                   'username': 'admin',
                   'role': 'admin',
                 },
@@ -99,17 +99,16 @@ void main() {
     expect(find.text('ADMIN'), findsOneWidget);
     expect(find.text('Beranda'), findsWidgets);
     expect(find.text('Penjualan hari ini'), findsOneWidget);
-    expect(find.text('Rp 412.000'), findsOneWidget);
+    expect(find.text('Rp 0'), findsOneWidget);
     expect(find.text('Pesanan hari ini'), findsOneWidget);
-    expect(find.text('18'), findsOneWidget);
-    expect(find.text('2 bukti pembayaran menunggu'), findsOneWidget);
+    expect(find.text('Produk aktif'), findsOneWidget);
     expect(find.text('Kelola produk'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('splash mengarahkan admin yang sudah login', (tester) async {
     SharedPreferences.setMockInitialValues({
-      'nama_lengkap': 'Admin WarungKuh',
+      'nama_lengkap': 'Admin RasaLoka',
       'username': 'admin',
       'password': 'rahasia123',
       'role': 'admin',
@@ -131,7 +130,7 @@ void main() {
   testWidgets('kelola produk, konsumen, laporan, export, dan logout admin',
       (tester) async {
     SharedPreferences.setMockInitialValues({
-      'nama_lengkap': 'Admin WarungKuh',
+      'nama_lengkap': 'Admin RasaLoka',
       'username': 'admin',
       'password': 'rahasia123',
       'role': 'admin',
@@ -149,16 +148,16 @@ void main() {
     await tester.tap(find.text('Produk'));
     await tester.pumpAndSettle();
     expect(find.text('Kelola produk'), findsOneWidget);
-    expect(find.text('Es Teh Jumbo'), findsOneWidget);
+    expect(find.text('Lumpia Semarang'), findsOneWidget);
 
     // Cari produk.
-    await tester.enterText(find.byType(TextField), 'Lumpia');
+    await tester.enterText(find.byType(TextField), 'Wingko');
     await tester.pump();
-    expect(find.text('Lumpia Goreng'), findsOneWidget);
-    expect(find.text('Es Teh Jumbo'), findsNothing);
+    expect(find.text('Wingko Babat'), findsOneWidget);
+    expect(find.text('Lumpia Semarang'), findsNothing);
     await tester.enterText(find.byType(TextField), '');
     await tester.pump();
-    expect(find.text('Es Teh Jumbo'), findsOneWidget);
+    expect(find.text('Lumpia Semarang'), findsOneWidget);
 
     // Tambah produk.
     await tester.tap(find.text('Tambah'));
@@ -176,46 +175,34 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
 
     // Ubah produk pertama.
-    await tester.tap(find.bySemanticsLabel('Ubah Es Teh Jumbo'));
+    await tester.tap(find.bySemanticsLabel('Ubah Lumpia Semarang'));
     await tester.pumpAndSettle();
     expect(find.text('Ubah produk'), findsOneWidget);
     final editFields = find.byType(TextFormField);
-    await tester.enterText(editFields.at(0), 'Es Teh Jumbo Spesial');
-    await tester.enterText(editFields.at(2), '4000');
+    await tester.enterText(editFields.at(0), 'Lumpia Semarang Spesial');
+    await tester.enterText(editFields.at(2), '26000');
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
     expect(find.text('Produk diperbarui.'), findsOneWidget);
-    expect(find.text('Es Teh Jumbo Spesial'), findsOneWidget);
+    expect(find.text('Lumpia Semarang Spesial'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
 
     // Hapus produk hasil edit.
-    await tester.tap(find.bySemanticsLabel('Hapus Es Teh Jumbo Spesial'));
+    await tester.tap(find.bySemanticsLabel('Hapus Lumpia Semarang Spesial'));
     await tester.pumpAndSettle();
     expect(find.text('Hapus produk?'), findsOneWidget);
     await tester.tap(find.text('Hapus'));
     await tester.pumpAndSettle();
     expect(find.text('Produk dihapus.'), findsOneWidget);
-    expect(find.text('Es Teh Jumbo Spesial'), findsNothing);
+    expect(find.text('Lumpia Semarang Spesial'), findsNothing);
     await tester.pump(const Duration(seconds: 3));
 
     // --- Konsumen ---
     await tester.tap(find.text('Konsumen'));
     await tester.pumpAndSettle();
     expect(find.text('Kelola konsumen'), findsOneWidget);
-    expect(find.text('5 konsumen terdaftar'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'Sari');
-    await tester.pump();
-    expect(find.text('Sari Wulandari'), findsOneWidget);
-    expect(find.text('Budi Santoso'), findsNothing);
-    await tester.enterText(find.byType(TextField), '');
-    await tester.pump();
-    await tester.tap(find.text('Sari Wulandari'));
-    await tester.pumpAndSettle();
-    expect(find.text('@sariw'), findsOneWidget);
-    expect(find.text('Rp 183.000'), findsWidgets);
-    expect(find.text('Riwayat pesanan'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Tutup'));
-    await tester.pumpAndSettle();
+    expect(find.text('1 konsumen terdaftar'), findsOneWidget);
+    expect(find.text('Rama'), findsOneWidget);
 
     // --- Laporan ---
     await tester.tap(find.text('Laporan'));
@@ -226,15 +213,14 @@ void main() {
     expect(find.text('Dari'), findsOneWidget);
     expect(find.text('Sampai'), findsOneWidget);
     expect(find.text('Total penjualan'), findsOneWidget);
-    expect(find.text('Rp 2.153.500'), findsOneWidget);
-    expect(find.text('38'), findsOneWidget);
-    expect(find.textContaining('WK-'), findsWidgets);
+    expect(find.text('Rp 0'), findsOneWidget);
+    expect(find.textContaining('RL-'), findsNothing);
 
     // Ganti ke Global: kotak tanggal disembunyikan.
     await tester.tap(find.text('Global'));
     await tester.pumpAndSettle();
     expect(find.text('Dari'), findsNothing);
-    expect(find.text('Rp 2.153.500'), findsOneWidget);
+    expect(find.text('Rp 0'), findsOneWidget);
     await tester.tap(find.text('Periodik'));
     await tester.pumpAndSettle();
     expect(find.text('Dari'), findsOneWidget);
@@ -264,7 +250,7 @@ void main() {
     expect(find.text('Keluar?'), findsOneWidget);
     await tester.tap(find.text('Keluar'));
     await tester.pumpAndSettle();
-    expect(find.text('Masuk ke WarungKuh'), findsOneWidget);
+    expect(find.text('Masuk ke RasaLoka'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

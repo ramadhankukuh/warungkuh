@@ -70,8 +70,8 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
     try {
       if (existing == null) {
         final imageUrl = input.category == 'minuman'
-            ? 'assets/products/es_teh_jumbo.jpg'
-            : 'assets/products/lumpia_goreng.jpg';
+            ? 'assets/products/wedang_rempah.jpg'
+            : 'assets/products/lumpia_semarang.jpg';
         await catalog.add(input.toProduct(id: catalog.nextId(), imageUrl: imageUrl));
         if (!mounted) return;
         showPillToast(context, 'Produk ditambahkan.');
@@ -300,13 +300,13 @@ class _ProductInput {
       id: id,
       name: name,
       fullName: name,
-      subtitle: subtitle.isEmpty ? 'Menu WarungKuh' : subtitle,
+      subtitle: subtitle.isEmpty ? 'Oleh-oleh khas Semarang' : subtitle,
       category: category,
-      categoryLabel: isMinuman ? 'Minuman Segar' : 'Jajanan & Gorengan',
+      categoryLabel: isMinuman ? 'Minuman hangat' : 'Camilan khas',
       price: price,
       stock: stock,
       description: description.isEmpty
-          ? 'Menu baru dari WarungKuh.'
+          ? 'Produk baru dari RasaLoka.'
           : description,
       imageUrl: imageUrl,
     );
@@ -342,7 +342,7 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
     _price = TextEditingController(text: p == null ? '' : '${p.price}');
     _stock = TextEditingController(text: p == null ? '' : '${p.stock}');
     _description = TextEditingController(text: p?.description ?? '');
-    _category = p?.category ?? 'minuman';
+    _category = p?.category ?? 'camilan';
   }
 
   @override
@@ -415,7 +415,7 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
                 children: [
                   AppField(
                     label: 'Nama produk',
-                    hint: 'Contoh: Es Teh Jumbo',
+                    hint: 'Contoh: Lumpia Semarang',
                     controller: _name,
                     textCapitalization: TextCapitalization.words,
                     textInputAction: TextInputAction.next,
@@ -429,7 +429,7 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
                   const SizedBox(height: 14),
                   AppField(
                     label: 'Subjudul',
-                    hint: 'Contoh: Cup 22oz Dingin',
+                    hint: 'Contoh: Isi 5 rol',
                     controller: _subtitle,
                     textCapitalization: TextCapitalization.sentences,
                     textInputAction: TextInputAction.next,
@@ -440,15 +440,15 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
                   Row(
                     children: [
                       AppChip(
-                        label: 'Minuman',
-                        selected: _category == 'minuman',
-                        onTap: () => setState(() => _category = 'minuman'),
-                      ),
-                      const SizedBox(width: 8),
-                      AppChip(
                         label: 'Camilan',
                         selected: _category == 'camilan',
                         onTap: () => setState(() => _category = 'camilan'),
+                      ),
+                      const SizedBox(width: 8),
+                      AppChip(
+                        label: 'Minuman',
+                        selected: _category == 'minuman',
+                        onTap: () => setState(() => _category = 'minuman'),
                       ),
                     ],
                   ),

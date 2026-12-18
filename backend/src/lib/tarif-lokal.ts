@@ -1,12 +1,12 @@
 // Tabel tarif lokal (cadangan tanpa RajaOngkir) — mirror lib/data/shipping.dart.
 const tarifDasar: Record<string, number> = { reguler: 5000, ekspres: 9000, ambil: 0 };
 const faktorJarakLokal: Record<string, number> = {
-  'Bandungrejo, Mranggen': 0,
-  'Mranggen, Demak': 0,
-  'Karangawen, Demak': 2000,
+  'Semarang Tengah': 0,
+  'Semarang Timur': 0,
+  'Tembalang, Semarang': 2000,
   'Pedurungan, Semarang': 3500,
-  'Demak Kota': 4000,
-  'Semarang Timur': 6000,
+  'Ngaliyan, Semarang': 4000,
+  'Mranggen, Demak': 6000,
 };
 
 /** Ongkir tarif lokal: paket + faktor jarak tujuan; null bila paket/tujuan tak dikenal. */

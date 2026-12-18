@@ -14,7 +14,7 @@ payments.get('/payments/midtrans/selesai', (c) => {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>WarungKuh - Pembayaran</title>
+<title>RasaLoka - Pembayaran</title>
 <style>
   body { font-family: system-ui, sans-serif; display: grid; place-items: center;
          min-height: 100dvh; margin: 0; background: #f6e8dd; color: #231a14; }
@@ -29,7 +29,7 @@ payments.get('/payments/midtrans/selesai', (c) => {
   <div class="kartu">
     <div class="ikon">✅</div>
     <h2 style="margin: 0 0 4px;">Terima kasih!</h2>
-    <p>Status pembayaran diperiksa otomatis. Silakan kembali ke aplikasi <strong>WarungKuh</strong> untuk melihat nota.</p>
+    <p>Status pembayaran diperiksa otomatis. Silakan kembali ke aplikasi <strong>RasaLoka</strong> untuk melihat nota.</p>
     <small>Bisa tutup halaman ini.</small>
   </div>
 </body>

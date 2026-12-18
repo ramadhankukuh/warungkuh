@@ -48,7 +48,7 @@ class QuickMenu extends StatelessWidget {
               _MenuItem(
                 icon: Icons.location_on_outlined,
                 title: 'Lokasi / Maps',
-                subtitle: 'Bandungrejo, Mranggen',
+                subtitle: kStoreAddress,
                 onTap: () => onSelect('maps'),
               ),
               const _MenuDivider(),

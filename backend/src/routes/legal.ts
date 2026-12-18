@@ -21,13 +21,13 @@ function halaman(judul: string, isi: string): string {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>${judul} - WarungKuh</title>
+<title>${judul} - RasaLoka</title>
 <style>${gaya}</style>
 </head>
 <body>
   <div class="kartu">
     <h1>${judul}</h1>
-    <small>WarungKuh POS — UMKM Warung Ajib, Bandungrejo, Mranggen, Demak</small>
+    <small>RasaLoka — Oleh-oleh khas Semarang, Jl. Imam Bonjol No. 207, Semarang Tengah</small>
     ${isi}
   </div>
 </body>
@@ -39,7 +39,7 @@ legal.get('/legal/privacy', (c) =>
     halaman(
       'Kebijakan Privasi',
       `
-    <p>WarungKuh POS adalah aplikasi pemesanan milik UMKM Warung Ajib di Bandungrejo, Mranggen, Demak. Kebijakan ini menjelaskan data apa yang kami kumpulkan dan bagaimana kami menggunakannya.</p>
+    <p>RasaLoka adalah aplikasi pemesanan oleh-oleh khas Semarang. Kebijakan ini menjelaskan data apa yang kami kumpulkan dan bagaimana kami menggunakannya.</p>
 
     <h2>Data yang dikumpulkan</h2>
     <ul>
@@ -66,7 +66,7 @@ legal.get('/legal/privacy', (c) =>
     <p>Lihat halaman <a href="/legal/data-deletion">Penghapusan Data</a> untuk meminta penghapusan akun dan data pribadimu.</p>
 
     <h2>Kontak</h2>
-    <p>Pengelola Warung Ajib, Bandungrejo, Mranggen, Demak, Jawa Tengah. Kamu juga bisa menghubungi kami lewat menu Call Center atau SMS di aplikasi WarungKuh.</p>
+    <p>Pengelola RasaLoka, Jl. Imam Bonjol No. 207, Pendrikan Kidul, Semarang Tengah, Jawa Tengah. Kamu juga bisa menghubungi kami lewat menu Call Center atau SMS di aplikasi RasaLoka.</p>
     `,
     ),
   ),
@@ -77,7 +77,7 @@ legal.get('/legal/data-deletion', (c) =>
     halaman(
       'Penghapusan Data Pengguna',
       `
-    <p>Kamu dapat meminta penghapusan akun dan data pribadimu dari WarungKuh POS kapan saja.</p>
+    <p>Kamu dapat meminta penghapusan akun dan data pribadimu dari RasaLoka kapan saja.</p>
 
     <h2>Data yang dihapus</h2>
     <ul>
@@ -88,7 +88,7 @@ legal.get('/legal/data-deletion', (c) =>
 
     <h2>Cara mengajukan</h2>
     <ol>
-      <li>Hubungi pengelola Warung Ajib lewat menu <strong>Call Center</strong> atau <strong>SMS Center</strong> di aplikasi WarungKuh, atau datang langsung ke warung di <strong>Bandungrejo, Mranggen, Demak</strong>.</li>
+      <li>Hubungi pengelola RasaLoka lewat menu <strong>Call Center</strong> atau <strong>SMS Center</strong> di aplikasi RasaLoka, atau datang langsung ke outlet kami di <strong>Jl. Imam Bonjol No. 207, Semarang Tengah</strong>.</li>
       <li>Sebutkan nama akun/username atau akun Google yang kamu pakai.</li>
       <li>Permintaan akan diproses paling lambat 7 hari kerja.</li>
     </ol>

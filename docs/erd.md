@@ -1,4 +1,4 @@
-# ERD WarungKuh POS (Turso / libSQL)
+# ERD RasaLoka POS (Turso / libSQL)
 
 Sumber kebenaran skema: `backend/migrations/001_init.sql`. Uang integer rupiah, waktu ISO-8601 UTC.
 

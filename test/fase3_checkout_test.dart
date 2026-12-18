@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:warungkuh_pos/screens/dashboard_screen.dart';
-import 'package:warungkuh_pos/theme/theme.dart';
-import 'package:warungkuh_pos/widgets/product_card.dart';
+import 'package:rasaloka_pos/screens/dashboard_screen.dart';
+import 'package:rasaloka_pos/theme/theme.dart';
+import 'package:rasaloka_pos/widgets/product_card.dart';
 
 void main() {
   setUp(() {
@@ -53,7 +53,7 @@ void main() {
     expect(find.textContaining('Total · ongkir Rp 9.000'), findsOneWidget);
 
     // Ganti tujuan ke Pedurungan (+3.500) -> ongkir 12.500.
-    await tester.tap(find.text('Mranggen, Demak'));
+    await tester.tap(find.text('Semarang Timur'));
     await tester.pumpAndSettle();
     expect(find.text('Pilih tujuan pengiriman'), findsOneWidget);
     await tester.tap(find.text('Pedurungan, Semarang'));
@@ -102,17 +102,18 @@ void main() {
     expect(tester.takeException(), isNull);
 
     // Kembali ke katalog: keranjang sudah kosong.
+    await tester.ensureVisible(find.text('Kembali ke katalog'));
     await tester.tap(find.text('Kembali ke katalog'));
     await tester.pumpAndSettle();
-    expect(find.text('Mau jajan apa?'), findsOneWidget);
+    expect(find.text('Mau oleh-oleh apa?'), findsOneWidget);
     expect(find.text('Total · 0 item'), findsOneWidget);
 
     // Riwayat memuat pesanan dan nota bisa dibuka lagi.
     await tester.tap(find.text('Riwayat'));
     await tester.pumpAndSettle();
     expect(find.text('Riwayat belanja'), findsOneWidget);
-    expect(find.textContaining('WK-'), findsOneWidget);
-    await tester.tap(find.textContaining('WK-'));
+    expect(find.textContaining('RL-'), findsOneWidget);
+    await tester.tap(find.textContaining('RL-'));
     await tester.pumpAndSettle();
     expect(find.text('Nota'), findsOneWidget);
     expect(find.text('Pesanan diterima'), findsNothing);

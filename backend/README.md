@@ -1,4 +1,4 @@
-# Backend WarungKuh (Cloudflare Workers + Hono + Turso)
+# Backend RasaLoka (Cloudflare Workers + Hono + Turso)
 
 1. Salin `.dev.vars.example` menjadi `.dev.vars`, lalu isi semua nilai (jangan di-commit).
 2. `npm install`

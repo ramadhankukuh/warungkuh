@@ -4,13 +4,13 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:warungkuh_pos/api/api_client.dart';
-import 'package:warungkuh_pos/api/orders_repository.dart';
-import 'package:warungkuh_pos/api/token_store.dart';
-import 'package:warungkuh_pos/models/cart.dart';
-import 'package:warungkuh_pos/models/product.dart';
-import 'package:warungkuh_pos/models/receipt.dart';
-import 'package:warungkuh_pos/utils/nota_pdf.dart';
+import 'package:rasaloka_pos/api/api_client.dart';
+import 'package:rasaloka_pos/api/orders_repository.dart';
+import 'package:rasaloka_pos/api/token_store.dart';
+import 'package:rasaloka_pos/models/cart.dart';
+import 'package:rasaloka_pos/models/product.dart';
+import 'package:rasaloka_pos/models/receipt.dart';
+import 'package:rasaloka_pos/utils/nota_pdf.dart';
 
 import 'helpers/secure_storage_mock.dart';
 

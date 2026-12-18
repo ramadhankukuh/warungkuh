@@ -1,4 +1,4 @@
-# Draf Dokumentasi Mingguan 1–14 — WarungKuh POS
+# Draf Dokumentasi Mingguan 1–14 — RasaLoka POS
 
 > Petunjuk: satu minggu = satu dokumen sesuai tugas mingguan di KULINO. Isi bagian
 > **Materi mingguan** dengan judul tugas yang diberikan dosen, ganti `<…>` di tiap
@@ -8,11 +8,11 @@
 
 ## Identitas
 
-- Mahasiswa: `<nama> — <NIM>` (varian soal: **NIM Genap**, UMKM Warung Ajib, Bandungrejo, Mranggen, Demak)
+- Mahasiswa: `<nama> — <NIM>` (varian soal: **NIM Genap**, UMKM **RasaLoka**, outlet di kampus UDINUS, Semarang)
 - Mata kuliah: Pemrograman Perangkat Bergerak, UDINUS — Dosen: Ajib Susanto, M.Kom
-- Produk: **WarungKuh POS** — aplikasi pesan-antar warung lokal (Android, Flutter)
+- Produk: **RasaLoka POS** — aplikasi pemesanan oleh-oleh khas Semarang (Android, Flutter)
 - Repo: `ramadhankukuh/warungkuh`, branch `redesain-ui`
-- Catatan: ID aplikasi sudah final `id.web.kuh.rasaloka`; rebrand tampilan ke "RasaLoka" menyusul, ID tidak berubah lagi.
+- Catatan: ID aplikasi final `id.web.kuh.rasaloka`; tampilan sudah direbrand ke "RasaLoka", ID tidak berubah lagi.
 
 ## Garis waktu proyek (dari commit)
 
@@ -41,7 +41,7 @@
 ## Materi mingguan
 Ringkas materi/algoritma yang dipelajari minggu ini.
 
-## Penerapan di WarungKuh
+## Penerapan di RasaLoka
 Tunjukkan bagian aplikasi yang memakainya (sebut file, mis. `lib/...`).
 
 ## Bukti / Screenshot
@@ -54,7 +54,7 @@ Tunjukkan bagian aplikasi yang memakainya (sebut file, mis. `lib/...`).
 ## Fakta yang bisa dikutip di bagian "Penerapan"
 
 - **Database hosting (Turso/libSQL)**: skema `user, konsumen, produk, jual, detailjual` di `backend/migrations/001_init.sql`; klien `backend/src/db.ts`.
-- **Splash screen**: logo + teks selamat datang Warung Ajib (`lib/screens/splash_screen.dart`).
+- **Splash screen**: logo + teks selamat datang di RasaLoka (`lib/screens/splash_screen.dart`).
 - **Login tabel user + register + Google**: `lib/screens/login_screen.dart`, `backend/src/routes/auth.ts`; token sosial diverifikasi server (bukan dipercaya).
 - **Dashboard produk dari DB**: `lib/screens/dashboard_screen.dart` + `lib/api/products_repository.dart`; offline → fallback `kProducts`.
 - **Menu pojok kanan atas**: Call Center, SMS, Maps, Update User & Password, Logout (`lib/screens/dashboard_screen.dart`).

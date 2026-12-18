@@ -31,7 +31,7 @@ const passwordHash = `pbkdf2_sha256$${ITERATIONS}$${salt.toString('base64')}$${h
 const db = createClient({ url: vars.TURSO_DATABASE_URL, authToken: vars.TURSO_AUTH_TOKEN });
 await db.execute({
   sql: `INSERT INTO user (nama, username, password_hash, role, provider)
-        VALUES ('Admin WarungKuh', 'admin', ?, 'admin', 'local')
+        VALUES ('Admin RasaLoka', 'admin', ?, 'admin', 'local')
         ON CONFLICT(username) DO UPDATE SET password_hash = excluded.password_hash`,
   args: [passwordHash],
 });
