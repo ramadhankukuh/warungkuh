@@ -116,6 +116,18 @@ class _ShippingScreenState extends State<ShippingScreen> {
   List<OpsiPaket> get _daftarPaket =>
       _destApi != null ? _opsiApi : _opsiLokal;
 
+  /// Paket dikelompokkan per kurir (JNE apa saja, J&T apa saja, dst);
+  /// "Ambil di warung" selalu paling atas.
+  Map<String, List<OpsiPaket>> get _grupPaket {
+    final map = <String, List<OpsiPaket>>{};
+    final pickup = _daftarPaket.where((o) => o.isPickup).toList();
+    if (pickup.isNotEmpty) map['Ambil sendiri di warung'] = pickup;
+    for (final o in _daftarPaket.where((o) => !o.isPickup)) {
+      map.putIfAbsent(o.kurir ?? 'Paket warung (perkiraan)', () => []).add(o);
+    }
+    return map;
+  }
+
   OpsiPaket get _paket {
     final list = _daftarPaket;
     for (final o in list) {
@@ -277,6 +289,29 @@ class _ShippingScreenState extends State<ShippingScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (apiBaseUrl.isNotEmpty) ...[
+                        _AlamatCard(
+                          alamat: _alamatPilih,
+                          muat: _alamatMuat,
+                          onTap: _pilihAlamat,
+                        ),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            Text(
+                              _destApi != null
+                                  ? 'Tarif resmi RajaOngkir'
+                                  : '± ${_destLokal.jarakLabel} dari warung',
+                              style: AppText.caption,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                       Text(
                         'Pesanan',
                         style: AppText.label.copyWith(color: AppColors.mute),
@@ -285,11 +320,7 @@ class _ShippingScreenState extends State<ShippingScreen> {
                       _OrderCard(cart: widget.cart),
                       const SizedBox(height: 16),
                       if (apiBaseUrl.isNotEmpty)
-                        _AlamatCard(
-                          alamat: _alamatPilih,
-                          muat: _alamatMuat,
-                          onTap: _pilihAlamat,
-                        )
+                        const SizedBox.shrink()
                       else ...[
                         Text(
                           'Tujuan pengiriman',
@@ -310,21 +341,20 @@ class _ShippingScreenState extends State<ShippingScreen> {
                           label: _destLabel,
                           onTap: _pilihTujuan,
                         ),
-                      ],
-                      const SizedBox(height: 4),
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: [
-                          Text(
-                            _destApi != null
-                                ? 'Tarif resmi RajaOngkir'
-                                : '± ${_destLokal.jarakLabel} dari warung',
-                            style: AppText.caption,
-                          ),
-                          Semantics(
+                        const SizedBox(height: 4),
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            Text(
+                              _destApi != null
+                                  ? 'Tarif resmi RajaOngkir'
+                                  : '± ${_destLokal.jarakLabel} dari warung',
+                              style: AppText.caption,
+                            ),
+                            Semantics(
                             button: true,
                             label: 'Pilih di peta',
                             excludeSemantics: true,
@@ -367,10 +397,23 @@ class _ShippingScreenState extends State<ShippingScreen> {
                           ),
                         ],
                       ),
+                      ],
                       const SizedBox(height: 12),
-                      Text(
-                        'Jenis paket',
-                        style: AppText.label.copyWith(color: AppColors.mute),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Jenis paket',
+                              style: AppText.label.copyWith(color: AppColors.mute),
+                            ),
+                          ),
+                          if (apiBaseUrl.isNotEmpty && _destApi != null)
+                            AppIconButton(
+                              icon: Icons.refresh,
+                              semanticLabel: 'Cek ulang ongkir',
+                              onPressed: _muatTarif ? null : _muatOngkirApi,
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 8),
                       if (_muatTarif)
@@ -379,17 +422,25 @@ class _ShippingScreenState extends State<ShippingScreen> {
                           child: Center(child: CircularProgressIndicator()),
                         )
                       else
-                        for (var i = 0; i < _daftarPaket.length; i++) ...[
-                          if (i > 0) const SizedBox(height: 8),
-                          _PackageOption(
-                            label: _daftarPaket[i].label,
-                            eta: _daftarPaket[i].eta,
-                            ongkir: _daftarPaket[i].ongkir,
-                            isPickup: _daftarPaket[i].isPickup,
-                            selected: _daftarPaket[i].id == _paket.id,
-                            onTap: () =>
-                                setState(() => _paketId = _daftarPaket[i].id),
+                        for (final g in _grupPaket.entries) ...[
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                            child: Text(
+                              g.key,
+                              style: AppText.label.copyWith(color: AppColors.mute),
+                            ),
                           ),
+                          for (final o in g.value) ...[
+                            _PackageOption(
+                              label: o.label,
+                              eta: o.eta,
+                              ongkir: o.ongkir,
+                              isPickup: o.isPickup,
+                              selected: o.id == _paket.id,
+                              onTap: () => setState(() => _paketId = o.id),
+                            ),
+                            const SizedBox(height: 8),
+                          ],
                         ],
                     ],
                   ),

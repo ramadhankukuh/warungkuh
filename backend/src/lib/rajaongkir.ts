@@ -76,7 +76,7 @@ export async function hitungOngkir(
   origin: number,
   destination: number,
   weightGram: number,
-  courier = 'jne:jnt:sicepat',
+  courier = 'jne:jnt:sicepat:pos:anteraja:wahana:sap:ide:lion:rex:sentral:spx',
   fresh = false,
 ): Promise<TarifOpsi[]> {
   const key = `cost|${origin}|${destination}|${weightGram}|${courier}`;
