@@ -115,14 +115,19 @@ orders.post('/', requireAuth, async (c) => {
     }
     if (kurir != null && layanan != null) {
       const berat = Math.max(1, detail.reduce((n, d) => n + d.berat * d.qty, 0));
-      // Daftar layanan RajaOngkir kadang berubah di sisi mereka, jadi cocokkan
-      // tanpa peduli besar-kecil lalu tarik ulang tarif sekali sebelum menyerah.
-      const cari = (opsi: TarifOpsi[]) =>
-        opsi.find(
+      // Klien mengirim nama kurir seperti tampil di daftar tarif (mis. "J&T
+      // Express"), sedangkan RajaOngkir memakai kode (mis. "jnt") — terima
+      // keduanya. Daftar layanan juga kadang berubah di sisi mereka, jadi
+      // tarik ulang tarif sekali sebelum menyerah.
+      const cari = (opsi: TarifOpsi[]) => {
+        const k = kurir.toLowerCase();
+        const l = layanan.toLowerCase();
+        return opsi.find(
           (o) =>
-            o.kode.toLowerCase() === kurir.toLowerCase() &&
-            o.layanan.toLowerCase() === layanan.toLowerCase(),
+            o.layanan.toLowerCase() === l &&
+            (o.kode.toLowerCase() === k || o.kurir.toLowerCase() === k),
         );
+      };
       try {
         const opsi = await hitungOngkir(apiKey, base, origin, paketTujuan, berat);
         let pilih = cari(opsi);
