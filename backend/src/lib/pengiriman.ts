@@ -11,7 +11,7 @@ export interface ProgresKirim {
  * kurir): diserahkan -> dalam perjalanan -> tiba di tujuan -> diterima.
  * Sengaja dipercepat agar alur presentasi/demo terlihat.
  */
-export const DETIK_TAHAP = [0, 30, 90, 180] as const;
+export const DETIK_TAHAP = [0, 15, 35, 60] as const;
 
 const TAHAP = [
   { label: 'Dalam pengiriman', detail: 'Paket diserahkan ke kurir' },

@@ -151,6 +151,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         );
         var receipt = hasil.pesanan;
         final idPesanan = receipt.orderId;
+        String? peringatanBukti;
         if (_needsProof && _proofBytes != null && idPesanan != null) {
           try {
             await _orders.unggahBukti(
@@ -160,8 +161,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
             );
             // Ambil ulang agar status & bukti terbaru ikut tampil di nota.
             receipt = await _orders.detail(idPesanan);
-          } on ApiException {
-            // Pesanan tetap dibuat; bukti bisa diunggah ulang dari riwayat.
+          } on ApiException catch (e) {
+            // Pesanan tetap dibuat; beri tahu pembeli dan bukti bisa diunggah
+            // ulang dari halaman nota/riwayat.
+            peringatanBukti = e.message;
           }
         }
         // Midtrans: buka halaman pembayaran Snap (sandbox) di browser.
@@ -183,6 +186,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
           ),
           (route) => route.isFirst,
         );
+        if (peringatanBukti != null) {
+          // Tampilkan di atas nota agar pembeli tahu bukti perlu diunggah ulang.
+          showPillToast(
+            context,
+            'Pesanan dibuat, tetapi bukti gagal diunggah: $peringatanBukti',
+          );
+        }
       } on ApiException catch (e) {
         if (!mounted) return;
         showPillToast(context, e.message);

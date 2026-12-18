@@ -197,7 +197,8 @@ void main() {
           path = req.url.path;
           final body = String.fromCharCodes(req.bodyBytes);
           oke = req.headers['authorization'] == 'Bearer tok' &&
-              body.contains('filename="bukti.jpg"');
+              body.contains('filename="bukti.jpg"') &&
+              body.toLowerCase().contains('content-type: image/jpeg');
           return http.Response(jsonEncode({'ok': true}), 200);
         }),
       ),

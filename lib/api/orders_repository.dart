@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import '../models/cart.dart';
 import '../models/receipt.dart';
+import '../utils/format.dart';
 import 'api_client.dart';
 import 'token_store.dart';
 
@@ -106,8 +107,7 @@ class OrderRepository {
     return ReceiptData(
       orderId: (j['id'] as num?)?.toInt(),
       invoice: (j['invoice'] ?? '') as String,
-      time: DateTime.tryParse((j['tanggal'] ?? '') as String)?.toLocal() ??
-          DateTime.now(),
+      time: parseWaktuServer(j['tanggal']) ?? DateTime.now(),
       customer: (j['namaKonsumen'] ?? '') as String,
       lines: [
         for (final l in (j['lines'] as List).cast<Map<String, dynamic>>())

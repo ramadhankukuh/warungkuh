@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../api/api_client.dart';
 import '../data/products.dart';
@@ -72,13 +75,19 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
         final imageUrl = input.category == 'minuman'
             ? 'assets/products/wedang_rempah.jpg'
             : 'assets/products/lumpia_semarang.jpg';
-        await catalog.add(input.toProduct(id: catalog.nextId(), imageUrl: imageUrl));
+        await catalog.add(
+          input.toProduct(id: catalog.nextId(), imageUrl: imageUrl),
+          gambarBytes: input.gambarBytes,
+          gambarNama: input.gambarNama,
+        );
         if (!mounted) return;
         showPillToast(context, 'Produk ditambahkan.');
       } else {
         await catalog.update(
           existing.id,
           input.toProduct(id: existing.id, imageUrl: existing.imageUrl),
+          gambarBytes: input.gambarBytes,
+          gambarNama: input.gambarNama,
         );
         if (!mounted) return;
         showPillToast(context, 'Produk diperbarui.');
@@ -285,6 +294,8 @@ class _ProductInput {
     required this.price,
     required this.stock,
     required this.description,
+    this.gambarBytes,
+    this.gambarNama,
   });
 
   final String name;
@@ -293,6 +304,8 @@ class _ProductInput {
   final int price;
   final int stock;
   final String description;
+  final Uint8List? gambarBytes;
+  final String? gambarNama;
 
   Product toProduct({required String id, required String imageUrl}) {
     final isMinuman = category == 'minuman';
@@ -330,8 +343,48 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
   late final TextEditingController _stock;
   late final TextEditingController _description;
   late String _category;
+  Uint8List? _gambarBytes;
+  String? _gambarNama;
 
   bool get _isEdit => widget.existing != null;
+
+  String get _previewUrl {
+    final existing = widget.existing;
+    if (existing != null) return existing.imageUrl;
+    return _category == 'minuman'
+        ? 'assets/products/wedang_rempah.jpg'
+        : 'assets/products/lumpia_semarang.jpg';
+  }
+
+  Future<void> _pickGambar(ImageSource source) async {
+    try {
+      final picker = ImagePicker();
+      final file = await picker.pickImage(
+        source: source,
+        maxWidth: 1200,
+        imageQuality: 82,
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
+      if (bytes.lengthInBytes > 2 * 1024 * 1024) {
+        showPillToast(context, 'Ukuran foto melebihi 2 MB.');
+        return;
+      }
+      setState(() {
+        _gambarBytes = bytes;
+        _gambarNama = file.name;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      showPillToast(
+        context,
+        source == ImageSource.camera
+            ? 'Kamera tidak tersedia di perangkat ini.'
+            : 'Tidak dapat membuka galeri.',
+      );
+    }
+  }
 
   @override
   void initState() {
@@ -365,6 +418,8 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
         price: int.parse(_price.text.trim()),
         stock: int.parse(_stock.text.trim()),
         description: _description.text.trim(),
+        gambarBytes: _gambarBytes,
+        gambarNama: _gambarNama,
       ),
     );
   }
@@ -449,6 +504,89 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
                         label: 'Minuman',
                         selected: _category == 'minuman',
                         onTap: () => setState(() => _category = 'minuman'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  const Text('Foto produk', style: AppText.label),
+                  const SizedBox(height: 6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadius.input),
+                        child: SizedBox(
+                          width: 84,
+                          height: 84,
+                          child: _gambarBytes != null
+                              ? Image.memory(
+                                  _gambarBytes!,
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 200,
+                                  errorBuilder: (context, error, stack) =>
+                                      Container(
+                                    color: AppColors.photoBg,
+                                    alignment: Alignment.center,
+                                    child: const Icon(
+                                      Icons.fastfood_outlined,
+                                      size: 32,
+                                      color: AppColors.mute,
+                                    ),
+                                  ),
+                                )
+                              : ProductImage(
+                                  url: _previewUrl,
+                                  cacheWidth: 200,
+                                ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _gambarBytes == null
+                                  ? 'Pakai foto bawaan atau unggah foto baru.'
+                                  : 'Foto baru siap disimpan.',
+                              style: AppText.caption,
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                AppButton(
+                                  label: 'Galeri',
+                                  icon: Icons.photo_library_outlined,
+                                  variant: AppButtonVariant.outline,
+                                  height: 40,
+                                  fontSize: 13,
+                                  iconSpacing: 6,
+                                  expand: false,
+                                  onPressed: () =>
+                                      _pickGambar(ImageSource.gallery),
+                                ),
+                                AppButton(
+                                  label: 'Kamera',
+                                  icon: Icons.photo_camera_outlined,
+                                  variant: AppButtonVariant.outline,
+                                  height: 40,
+                                  fontSize: 13,
+                                  iconSpacing: 6,
+                                  expand: false,
+                                  onPressed: () =>
+                                      _pickGambar(ImageSource.camera),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'JPG, PNG, atau WEBP · maks 2 MB',
+                              style: AppText.caption,
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),

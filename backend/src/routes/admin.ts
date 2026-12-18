@@ -3,6 +3,7 @@ import { getDb } from '../db';
 import type { AppEnv } from '../lib/auth';
 import { requireAdmin, requireAuth } from '../lib/auth';
 import { simulasiPengiriman, sinkronSimulasi } from '../lib/pengiriman';
+import { bytesKeDataUrl, deteksiGambar } from '../lib/gambar';
 
 // Semua rute /admin/* wajib JWT role admin (dicek di server, bukan hanya UI).
 const admin = new Hono<AppEnv>();
@@ -88,6 +89,34 @@ admin.put('/products/:id', async (c) => {
   return c.json({ ok: true });
 });
 
+// Kelola produk: unggah/ganti foto produk (multipart, gambar <= 2 MB).
+// Disimpan sebagai data URL di kolom gambar; dilayani GET /products/:id/gambar.
+admin.post('/products/:id/gambar', async (c) => {
+  const id = c.req.param('id');
+  const db = getDb(c.env);
+  const { rows } = await db.execute({
+    sql: 'SELECT id FROM produk WHERE id = ? AND aktif = 1',
+    args: [id],
+  });
+  if (rows.length === 0) return c.json({ error: 'Produk tidak ditemukan' }, 404);
+  const body = await c.req.parseBody().catch(() => null);
+  const file = body?.['file'];
+  if (!(file instanceof File)) return c.json({ error: 'Foto produk wajib diunggah' }, 400);
+  if (file.size > 2 * 1024 * 1024) {
+    return c.json({ error: 'Ukuran foto melebihi 2 MB' }, 400);
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const mime = deteksiGambar(bytes);
+  if (!mime) {
+    return c.json({ error: 'Foto produk harus JPG, PNG, atau WEBP' }, 400);
+  }
+  await db.execute({
+    sql: 'UPDATE produk SET gambar = ? WHERE id = ?',
+    args: [bytesKeDataUrl(mime, bytes), id],
+  });
+  return c.json({ ok: true });
+});
+
 // Kelola produk: hapus (nonaktifkan agar riwayat tetap utuh).
 admin.delete('/products/:id', async (c) => {
   const db = getDb(c.env);
@@ -113,14 +142,23 @@ const STATUS_JUAL = [
 admin.get('/orders', async (c) => {
   const db = getDb(c.env);
   const status = c.req.query('status') ?? '';
+  const jenis = c.req.query('jenis') ?? '';
   const args: Array<string | number> = [];
-  let where = '';
+  const whereParts: string[] = [];
   if (status === 'menunggu') {
-    where = "WHERE j.status IN ('menunggu_bayar', 'menunggu_verifikasi')";
+    whereParts.push("j.status IN ('menunggu_bayar', 'menunggu_verifikasi')");
+  } else if (status === 'dibatalkan') {
+    whereParts.push("j.status IN ('dibatalkan', 'kedaluwarsa')");
   } else if ((STATUS_JUAL as readonly string[]).includes(status)) {
-    where = 'WHERE j.status = ?';
+    whereParts.push('j.status = ?');
     args.push(status);
   }
+  if (jenis === 'ekspedisi') {
+    whereParts.push('j.kurir IS NOT NULL');
+  } else if (jenis === 'ambil') {
+    whereParts.push('j.kurir IS NULL');
+  }
+  const where = whereParts.length > 0 ? `WHERE ${whereParts.join(' AND ')}` : '';
   const { rows } = await db.execute({
     sql: `SELECT j.id, j.invoice, j.tanggal, j.total, j.status, j.metode, j.payment_type,
                  j.no_resi, j.kurir, j.layanan, j.etd, j.tujuan_label, j.alamat,
@@ -369,9 +407,11 @@ admin.get('/reports/periodic', async (c) => {
     return c.json({ error: 'Rentang tanggal tidak valid' }, 400);
   }
   const db = getDb(c.env);
+  // Tanggal yang dipilih pengguna adalah tanggal WIB (UTC+7).
   const { rows } = await db.execute({
-    sql: `${SQL_LAPORAN} WHERE j.tanggal >= ? AND j.tanggal <= ? ORDER BY j.tanggal DESC, j.id DESC`,
-    args: [`${from} 00:00:00`, `${to} 23:59:59`],
+    sql: `${SQL_LAPORAN} WHERE date(j.tanggal, '+7 hours') BETWEEN ? AND ?
+          ORDER BY j.tanggal DESC, j.id DESC`,
+    args: [from, to],
   });
   return c.json({ transaksi: rows, pendapatan: pendapatan(rows) });
 });

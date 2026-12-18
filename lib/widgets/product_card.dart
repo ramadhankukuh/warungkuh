@@ -1,9 +1,31 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
+import '../env.dart';
 import '../models/product.dart';
 import '../theme/theme.dart';
 
-/// Gambar produk offline dengan fallback jika aset bermasalah.
+/// URL gambar produk: lokal aset, data URL, atau URL backend relatif.
+String resolveGambarUrl(String url, {String base = apiBaseUrl}) {
+  final u = url.trim();
+  if (u.isEmpty) return u;
+  if (u.startsWith('http://') ||
+      u.startsWith('https://') ||
+      u.startsWith('data:') ||
+      u.startsWith('assets/')) {
+    return u;
+  }
+  if (u.startsWith('/') && base.isNotEmpty) {
+    final b = base.endsWith('/') ? base.substring(0, base.length - 1) : base;
+    return '$b$u';
+  }
+  return u;
+}
+
+/// Gambar produk: aset lokal, URL backend (foto unggahan admin), atau data URL,
+/// dengan fallback jika aset/gambar bermasalah.
 class ProductImage extends StatelessWidget {
   const ProductImage({
     super.key,
@@ -18,14 +40,7 @@ class ProductImage extends StatelessWidget {
   final int? cacheWidth;
   final AlignmentGeometry alignment;
 
-  @override
-  Widget build(BuildContext context) {
-    return Image.asset(
-      url,
-      fit: fit,
-      alignment: alignment,
-      cacheWidth: cacheWidth,
-      errorBuilder: (context, error, stack) => Container(
+  Widget _fallback() => Container(
         color: AppColors.photoBg,
         alignment: Alignment.center,
         child: const Icon(
@@ -33,7 +48,45 @@ class ProductImage extends StatelessWidget {
           size: 36,
           color: AppColors.mute,
         ),
-      ),
+      );
+
+  Widget _memory(Uint8List bytes) => Image.memory(
+        bytes,
+        fit: fit,
+        alignment: alignment,
+        cacheWidth: cacheWidth,
+        errorBuilder: (context, error, stack) => _fallback(),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final resolved = resolveGambarUrl(url);
+    if (resolved.startsWith('data:image/')) {
+      final koma = resolved.indexOf(',');
+      if (koma > 0 && resolved.substring(0, koma).contains(';base64')) {
+        try {
+          return _memory(base64Decode(resolved.substring(koma + 1)));
+        } catch (_) {
+          return _fallback();
+        }
+      }
+      return _fallback();
+    }
+    if (resolved.startsWith('http://') || resolved.startsWith('https://')) {
+      return Image.network(
+        resolved,
+        fit: fit,
+        alignment: alignment,
+        cacheWidth: cacheWidth,
+        errorBuilder: (context, error, stack) => _fallback(),
+      );
+    }
+    return Image.asset(
+      resolved,
+      fit: fit,
+      alignment: alignment,
+      cacheWidth: cacheWidth,
+      errorBuilder: (context, error, stack) => _fallback(),
     );
   }
 }

@@ -28,8 +28,12 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
 
   // Nilai filter = kode status DB ('semua' = tanpa filter, 'menunggu' = antrean).
   late String _filter = widget.initialFilter;
+
+  // Jenis pengiriman: 'semua' | 'ekspedisi' | 'ambil' (ambil di warung).
+  String _jenis = 'semua';
   List<AdminPesanan>? _daftar;
   String? _error;
+  int _muatId = 0;
 
   @override
   void initState() {
@@ -38,22 +42,34 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
   }
 
   Future<void> _muat() async {
+    final id = ++_muatId;
     try {
       final data = await _repo.pesanan(
         status: _filter == 'semua' ? null : _filter,
+        jenis: _jenis == 'semua' ? null : _jenis,
       );
-      if (!mounted) return;
+      if (!mounted || id != _muatId) return;
       setState(() {
         _daftar = data;
         _error = null;
       });
     } on ApiException catch (e) {
-      if (!mounted) return;
+      if (!mounted || id != _muatId) return;
       setState(() {
         _daftar = const [];
         _error = e.message;
       });
     }
+  }
+
+  void _gantiFilter({String? status, String? jenis}) {
+    setState(() {
+      if (status != null) _filter = status;
+      if (jenis != null) _jenis = jenis;
+      _daftar = null;
+      _error = null;
+    });
+    _muat();
   }
 
   @override
@@ -78,17 +94,49 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
                       ('menunggu', 'Menunggu'),
                       ('diproses', 'Diproses'),
                       ('selesai', 'Selesai'),
+                      ('dibatalkan', 'Dibatalkan'),
                     ].indexed) ...[
                       if (i > 0) const SizedBox(width: 8),
                       AppChip(
                         label: chip.$2,
                         selected: _filter == chip.$1,
-                        onTap: () {
-                          setState(() => _filter = chip.$1);
-                          _muat();
-                        },
+                        onTap: () => _gantiFilter(status: chip.$1),
                       ),
                     ],
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 0, 0),
+                child: Row(
+                  children: [
+                    Text(
+                      'Pengiriman',
+                      style: AppText.caption.copyWith(color: AppColors.mute),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.only(right: 16),
+                        child: Row(
+                          children: [
+                            for (final (i, chip) in const [
+                              ('semua', 'Semua jenis'),
+                              ('ekspedisi', 'Ekspedisi'),
+                              ('ambil', 'Ambil di warung'),
+                            ].indexed) ...[
+                              if (i > 0) const SizedBox(width: 8),
+                              AppChip(
+                                label: chip.$2,
+                                selected: _jenis == chip.$1,
+                                onTap: () => _gantiFilter(jenis: chip.$1),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -101,9 +149,11 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
                             message: 'Gagal memuat pesanan. ${_error!}',
                           )
                         : daftar.isEmpty
-                            ? const AdminEmptyState(
+                            ? AdminEmptyState(
                                 icon: Icons.receipt_long_outlined,
-                                message: 'Belum ada pesanan di status ini.',
+                                message: _jenis == 'semua'
+                                    ? 'Belum ada pesanan di status ini.'
+                                    : 'Belum ada pesanan ${_jenis == 'ambil' ? 'ambil di warung' : 'ekspedisi'} di status ini.',
                               )
                             : RefreshIndicator(
                                 onRefresh: _muat,

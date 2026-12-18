@@ -78,22 +78,55 @@ class AdminCatalog extends ChangeNotifier {
         deskripsi: p.description,
       );
 
-  Future<void> add(Product product) async {
+  Future<void> add(
+    Product product, {
+    Uint8List? gambarBytes,
+    String? gambarNama,
+  }) async {
     if (_repo.aktif) {
-      await _repo.tambahProduk(_input(product), gambar: product.imageUrl);
-      await refreshProductsFromApi();
-      notifyListeners();
+      final id = await _repo.tambahProduk(
+        _input(product),
+        gambar: product.imageUrl,
+      );
+      try {
+        if (gambarBytes != null && gambarBytes.isNotEmpty) {
+          await _repo.unggahGambarProduk(
+            id,
+            gambarBytes,
+            gambarNama ?? 'produk.jpg',
+          );
+        }
+      } finally {
+        // Produk sudah tersimpan walau unggah foto gagal; segarkan daftar.
+        await refreshProductsFromApi();
+        notifyListeners();
+      }
       return;
     }
     kProducts.add(product);
     notifyListeners();
   }
 
-  Future<void> update(String id, Product product) async {
+  Future<void> update(
+    String id,
+    Product product, {
+    Uint8List? gambarBytes,
+    String? gambarNama,
+  }) async {
     if (_repo.aktif) {
       await _repo.ubahProduk(id, _input(product));
-      await refreshProductsFromApi();
-      notifyListeners();
+      try {
+        if (gambarBytes != null && gambarBytes.isNotEmpty) {
+          await _repo.unggahGambarProduk(
+            id,
+            gambarBytes,
+            gambarNama ?? 'produk.jpg',
+          );
+        }
+      } finally {
+        await refreshProductsFromApi();
+        notifyListeners();
+      }
       return;
     }
     final i = kProducts.indexWhere((p) => p.id == id);

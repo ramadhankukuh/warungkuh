@@ -4,6 +4,7 @@ import 'package:excel/excel.dart';
 
 import '../admin/admin_data.dart';
 import '../models/receipt.dart';
+import '../utils/format.dart';
 import 'api_client.dart';
 import 'token_store.dart';
 
@@ -26,11 +27,29 @@ class AdminRepository {
 
   // ---- Kelola produk ----
 
-  Future<void> tambahProduk(ProductInput p, {required String gambar}) async {
-    await _client.postJson('/admin/products', {
+  Future<String> tambahProduk(ProductInput p, {required String gambar}) async {
+    final data = await _client.postJson('/admin/products', {
       ...p.toJson(),
       'gambar': gambar,
     }, token: await _token());
+    final id = (data is Map ? data['id'] : null)?.toString() ?? '';
+    if (id.isEmpty) throw ApiException('Server tidak mengembalikan ID produk');
+    return id;
+  }
+
+  /// Unggah/ganti foto produk (multipart, JPG/PNG/WEBP maks 2 MB).
+  Future<void> unggahGambarProduk(
+    String id,
+    Uint8List bytes,
+    String namaFile,
+  ) async {
+    await _client.postMultipart(
+      '/admin/products/$id/gambar',
+      fileField: 'file',
+      bytes: bytes,
+      filename: namaFile,
+      token: await _token(),
+    );
   }
 
   Future<void> ubahProduk(String id, ProductInput p) async {
@@ -44,12 +63,20 @@ class AdminRepository {
 
   // ---- Konsumen & laporan ----
 
-  /// Daftar pesanan konsumen untuk diproses (filter status opsional).
-  /// Filter 'menunggu' mencakup menunggu_bayar & menunggu_verifikasi.
-  Future<List<AdminPesanan>> pesanan({String? status}) async {
+  /// Daftar pesanan konsumen untuk diproses.
+  /// Filter [status] opsional ('menunggu' termasuk menunggu_bayar &
+  /// menunggu_verifikasi, 'dibatalkan' termasuk kedaluwarsa).
+  /// Filter [jenis] opsional: 'ekspedisi' atau 'ambil' (ambil di warung).
+  Future<List<AdminPesanan>> pesanan({String? status, String? jenis}) async {
     final token = await _token();
-    final q = status == null || status == 'semua' ? '' : '?status=$status';
-    final data = await _client.getJson('/admin/orders$q', token: token);
+    final q = <String, String>{
+      if (status != null && status != 'semua') 'status': status,
+      if (jenis != null && jenis != 'semua') 'jenis': jenis,
+    };
+    final path = q.isEmpty
+        ? '/admin/orders'
+        : '/admin/orders?${Uri(queryParameters: q).query}';
+    final data = await _client.getJson(path, token: token);
     final list = (data['pesanan'] as List).cast<Map<String, dynamic>>();
     return list
         .map((j) {
@@ -57,8 +84,7 @@ class AdminRepository {
           return AdminPesanan(
             id: (j['id'] as num).toInt(),
             invoice: (j['invoice'] ?? '') as String,
-            tanggal: DateTime.tryParse((j['tanggal'] ?? '') as String) ??
-                DateTime.now(),
+            tanggal: parseWaktuServer(j['tanggal']) ?? DateTime.now(),
             konsumen: (j['konsumen'] ?? '') as String,
             total: (j['total'] as num?)?.toInt() ?? 0,
             status: (j['status'] ?? '') as String,
@@ -70,8 +96,8 @@ class AdminRepository {
             alamat: (j['alamat'] ?? '') as String,
             noResi: (j['noResi'] ?? '') as String,
             buktiAda: (j['buktiAda'] ?? false) as bool,
-            dikemasAt: _parseUtc(j['dikemasAt']),
-            dikirimAt: _parseUtc(j['dikirimAt']),
+            dikemasAt: parseWaktuServer(j['dikemasAt']),
+            dikirimAt: parseWaktuServer(j['dikirimAt']),
             pengiriman: progres is Map
                 ? ProgresKirim.fromJson(progres.cast<String, dynamic>())
                 : null,
@@ -140,8 +166,7 @@ class AdminRepository {
 
   AdminTransaction _dariJson(Map<String, dynamic> j) => AdminTransaction(
         invoice: (j['invoice'] ?? '') as String,
-        time: DateTime.tryParse((j['tanggal'] ?? '') as String)?.toLocal() ??
-            DateTime.now(),
+        time: parseWaktuServer(j['tanggal']) ?? DateTime.now(),
         total: (j['total'] as num?)?.toInt() ?? 0,
         customer: (j['konsumen'] ?? '-') as String,
         method: switch ((j['metode'] ?? '') as String) {
@@ -160,15 +185,6 @@ class AdminRepository {
 
 String _tgl(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-
-/// Waktu dari server (UTC tanpa akhiran Z) -> waktu lokal.
-DateTime? _parseUtc(Object? nilai) {
-  final s = nilai?.toString().trim() ?? '';
-  if (s.isEmpty) return null;
-  final iso = s.contains('T') ? s : s.replaceFirst(' ', 'T');
-  final utc = iso.endsWith('Z') ? iso : '${iso}Z';
-  return DateTime.tryParse(utc)?.toLocal();
-}
 
 /// Satu pesanan konsumen di antrean admin.
 class AdminPesanan {

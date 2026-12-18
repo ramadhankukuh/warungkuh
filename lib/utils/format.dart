@@ -33,6 +33,18 @@ const List<String> _bulan = [
 String formatDateTime(DateTime d) =>
     '${_two(d.day)}/${_two(d.month)}/${d.year} ${_two(d.hour)}:${_two(d.minute)}';
 
+/// Waktu dari server -> waktu lokal perangkat.
+/// SQLite `datetime('now')` menghasilkan UTC tanpa akhiran Z; tanpa ini Flutter
+/// menganggapnya waktu lokal sehingga jam tampil mundur 7 jam di WIB.
+DateTime? parseWaktuServer(Object? nilai) {
+  final s = nilai?.toString().trim() ?? '';
+  if (s.isEmpty) return null;
+  final iso = s.contains('T') ? s : s.replaceFirst(' ', 'T');
+  final berzona = RegExp(r'(Z|[+-]\d{2}:?\d{2})$').hasMatch(iso);
+  final utc = berzona ? iso : '${iso}Z';
+  return DateTime.tryParse(utc)?.toLocal();
+}
+
 /// Format tanggal Indonesia: "17 Des 2026, 14:32"
 String formatTanggal(DateTime d) =>
     '${d.day} ${_bulan[d.month - 1]} ${d.year}, ${_two(d.hour)}:${_two(d.minute)}';

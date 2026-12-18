@@ -8,6 +8,12 @@ import {
   parseWaktuDb,
   simulasiPengiriman,
 } from '../src/lib/pengiriman.ts';
+import {
+  bytesKeDataUrl,
+  dataUrlKeBytes,
+  deteksiGambar,
+  hashTeks,
+} from '../src/lib/gambar.ts';
 
 test('ongkir lokal: paket + faktor jarak tujuan', () => {
   assert.equal(ongkirLokal('reguler', 'Semarang Tengah'), 5000);
@@ -39,6 +45,9 @@ test('invoice: RL + tanggal (WIB) + urutan harian', () => {
 });
 
 test('simulasi pengiriman: tahap maju sesuai waktu sejak diserahkan', () => {
+  // Total durasi simulasi 1 menit (60 detik).
+  assert.equal(DETIK_TAHAP[0], 0);
+  assert.equal(DETIK_TAHAP[DETIK_TAHAP.length - 1], 60);
   const dikirim = '2026-12-18 10:00:00';
   const pada = (detik: number) =>
     new Date(parseWaktuDb(dikirim) + detik * 1000);
@@ -69,4 +78,24 @@ test('simulasi pengiriman: tahap maju sesuai waktu sejak diserahkan', () => {
   const akhir = simulasiPengiriman('selesai', 'jne', dikirim, pada(1));
   assert.equal(akhir?.tahap, 4);
   assert.equal(akhir?.selesai, true);
+});
+
+test('gambar: deteksi dari magic bytes + data URL bolak-balik', () => {
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]);
+  const webp = new Uint8Array([
+    0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 1,
+  ]);
+  assert.equal(deteksiGambar(jpeg), 'image/jpeg');
+  assert.equal(deteksiGambar(png), 'image/png');
+  assert.equal(deteksiGambar(webp), 'image/webp');
+  assert.equal(deteksiGambar(new Uint8Array([1, 2, 3, 4])), null);
+
+  const dataUrl = bytesKeDataUrl('image/jpeg', jpeg);
+  assert.match(dataUrl, /^data:image\/jpeg;base64,/);
+  const kembali = dataUrlKeBytes(dataUrl);
+  assert.equal(kembali?.mime, 'image/jpeg');
+  assert.deepEqual(Array.from(kembali?.bytes ?? []), Array.from(jpeg));
+  assert.equal(dataUrlKeBytes('data:text/plain;base64,QQ=='), null);
+  assert.notEqual(hashTeks(dataUrl), hashTeks(`${dataUrl}x`));
 });

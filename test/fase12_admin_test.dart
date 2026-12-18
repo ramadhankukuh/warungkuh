@@ -30,7 +30,7 @@ void main() {
         }),
       ),
     );
-    await repo.tambahProduk(
+    final id = await repo.tambahProduk(
       const ProductInput(
         nama: 'Es Jeruk',
         subtitle: 'Peras',
@@ -41,6 +41,7 @@ void main() {
       ),
       gambar: 'assets/products/es_teh_jumbo.jpg',
     );
+    expect(id, 'p7');
     expect(path, '/admin/products');
     expect(body?['nama'], 'Es Jeruk');
     expect(body?['harga'], 6000);

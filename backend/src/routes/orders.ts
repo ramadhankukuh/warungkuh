@@ -7,6 +7,7 @@ import { ongkirLokal } from '../lib/tarif-lokal';
 import { buatSnapTransaction } from '../lib/midtrans';
 import { prefixInvoice } from '../lib/invoice';
 import { simulasiPengiriman, sinkronSimulasi } from '../lib/pengiriman';
+import { bytesKeDataUrl, deteksiGambar } from '../lib/gambar';
 
 const orders = new Hono<AppEnv>();
 
@@ -377,22 +378,19 @@ orders.post('/:id/proof', requireAuth, async (c) => {
   const file = body?.['file'];
   if (!(file instanceof File)) return c.json({ error: 'Foto bukti wajib diunggah' }, 400);
   if (file.size > 2 * 1024 * 1024) return c.json({ error: 'Ukuran foto melebihi 2 MB' }, 400);
-  const tipe = file.type || '';
-  if (!/^image\/(jpeg|png|webp)$/.test(tipe)) {
-    return c.json({ error: 'Bukti harus berupa foto (JPG/PNG)' }, 400);
-  }
-
   const bytes = new Uint8Array(await file.arrayBuffer());
-  let bin = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  // Deteksi dari isi berkas, bukan header MIME multipart (bisa
+  // application/octet-stream tergantung klien).
+  const mime = deteksiGambar(bytes);
+  if (!mime) {
+    return c.json({ error: 'Bukti harus berupa foto (JPG/PNG/WEBP)' }, 400);
   }
   await db.execute({
     sql: `UPDATE jual SET bukti_url = ?,
           status = CASE WHEN status = 'menunggu_bayar' THEN 'menunggu_verifikasi' ELSE status END,
           updated_at = datetime('now')
           WHERE id = ?`,
-    args: [`data:${tipe};base64,${btoa(bin)}`, id],
+    args: [bytesKeDataUrl(mime, bytes), id],
   });
   return c.json({ ok: true });
 });
