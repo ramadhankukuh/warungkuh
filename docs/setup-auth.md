@@ -9,7 +9,9 @@ Nilai client ID / app ID **tidak boleh dikarang** — ikuti langkah ini pakai ak
 1. Buka [Google Cloud Console](https://console.cloud.google.com/) → buat project (mis. `warungkuh`).
 2. **OAuth consent screen**: External, isi nama app, email developer. Status Testing cukup untuk demo (tambahkan akun penguji sebagai Test user).
 3. **Credentials → Create OAuth client ID**:
-   - Tipe **Web application** → ini jadi `GOOGLE_CLIENT_ID` di `backend/.dev.vars` **dan** `GOOGLE_SERVER_CLIENT_ID` saat menjalankan/build Flutter:
+   - Tipe **Web application** → ini jadi `GOOGLE_CLIENT_ID` di `backend/.dev.vars`.
+     App mengambil client ID ini otomatis dari `GET /auth/config`, jadi tidak wajib
+     `--dart-define`; opsional override saat build/run:
      ```
      flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8787 --dart-define=GOOGLE_SERVER_CLIENT_ID=<web-client-id>.apps.googleusercontent.com
      ```
@@ -43,7 +45,7 @@ Ulang kalau ganti komputer atau buat release keystore sendiri:
 
 - [x] `applicationId` sudah final: **`id.web.kuh.rasaloka`** (Fase 13; rebrand tampilan ke "RasaLoka" menyusul, ID ini tidak berubah lagi)
 - [ ] OAuth client Android (SHA-1 debug + release) dibuat
-- [ ] Web client ID terisi di `backend/.dev.vars` + `--dart-define=GOOGLE_SERVER_CLIENT_ID`
+- [ ] Web client ID terisi di `backend/.dev.vars` (app ambil otomatis dari `GET /auth/config`; `--dart-define=GOOGLE_SERVER_CLIENT_ID` opsional)
 - [ ] Facebook App ID + Client Token terisi di `strings.xml`
 - [ ] Facebook App ID + App Secret terisi di `backend/.dev.vars`
 - [ ] Akun dosen/penguji ditambahkan sebagai tester Facebook (bila app masih Development)

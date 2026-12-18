@@ -4,7 +4,6 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import '../admin/admin_shell.dart';
 import '../api/api_client.dart';
-import '../env.dart';
 import '../services/auth_service.dart';
 import '../theme/theme.dart';
 import '../widgets/common.dart';
@@ -58,11 +57,12 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      if (googleServerClientId.isEmpty) {
-        throw ApiException('Login Google belum dikonfigurasi (lihat docs/setup-auth.md)');
+      final clientId = await AuthService.googleClientId();
+      if (clientId.isEmpty) {
+        throw ApiException('Login Google belum dikonfigurasi (isi GOOGLE_CLIENT_ID di server, lihat docs/setup-auth.md)');
       }
       final signIn = GoogleSignIn.instance;
-      await signIn.initialize(serverClientId: googleServerClientId);
+      await signIn.initialize(serverClientId: clientId);
       if (!signIn.supportsAuthenticate()) {
         throw ApiException('Perangkat tidak mendukung login Google');
       }

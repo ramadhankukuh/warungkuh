@@ -28,6 +28,8 @@ class AuthService {
       _r.login(username, password);
 
   /// Login sosial: token diverifikasi server (docs/setup-auth.md).
+  static Future<String> googleClientId() => _r.googleClientId();
+
   static Future<bool> loginWithGoogle(String idToken) =>
       _r.loginWithGoogle(idToken);
 

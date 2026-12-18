@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/user.dart';
+import '../env.dart' as env;
 import 'api_client.dart';
 import 'token_store.dart';
 
@@ -51,6 +52,20 @@ class AuthRepository {
       {'username': username, 'password': password},
     );
     return _loginData(data);
+  }
+
+  /// Client ID Google (audience ID token) untuk `google_sign_in`.
+  /// Utamakan yang di-compile via --dart-define; bila kosong, ambil dari
+  /// konfigurasi publik backend (`GET /auth/config`) supaya cukup isi sekali.
+  Future<String> googleClientId() async {
+    if (env.googleServerClientId.isNotEmpty) return env.googleServerClientId;
+    if (!_aktif) return '';
+    try {
+      final data = await _client.getJson('/auth/config');
+      return (data['googleClientId'] as String?) ?? '';
+    } on ApiException {
+      return '';
+    }
   }
 
   /// Login dengan ID token Google (diverifikasi di server).

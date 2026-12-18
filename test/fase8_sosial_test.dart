@@ -72,6 +72,30 @@ void main() {
     expect(bodies.single['accessToken'], 'fb-token');
   });
 
+  test('googleClientId: fallback ambil dari GET /auth/config bila dart-define kosong', () async {
+    SharedPreferences.setMockInitialValues({});
+    final paths = <String>[];
+    final repo = AuthRepository(
+      client: ApiClient(
+        baseUrl: 'http://tes.local',
+        client: MockClient((req) async {
+          paths.add(req.url.path);
+          return http.Response(
+            jsonEncode({'googleClientId': 'web-client.apps.googleusercontent.com'}),
+            200,
+          );
+        }),
+      ),
+    );
+    expect(await repo.googleClientId(), 'web-client.apps.googleusercontent.com');
+    expect(paths.single, '/auth/config');
+  });
+
+  test('googleClientId: offline tanpa server -> kosong', () async {
+    SharedPreferences.setMockInitialValues({});
+    expect(await AuthRepository().googleClientId(), '');
+  });
+
   test('login sosial tanpa API_BASE_URL: ditolak dengan pesan', () async {
     SharedPreferences.setMockInitialValues({});
     final repo = AuthRepository();

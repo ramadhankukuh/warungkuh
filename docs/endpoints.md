@@ -8,6 +8,7 @@ Konstanta `ORIGIN_DESTINATION_ID` = ID RajaOngkir warung (Bandungrejo, Mranggen,
 
 | Method & path | Body | Fungsi |
 |---|---|---|
+| `GET /auth/config` | — | Konfigurasi publik klien: `{googleClientId}` (dipakai app bila `GOOGLE_SERVER_CLIENT_ID` tidak di-dart-define) |
 | `POST /auth/register` | `{nama, username, password}` | Buat `user` (role konsumen) + baris `konsumen`. Password di-hash PBKDF2. |
 | `POST /auth/login` | `{username, password}` | Verifikasi hash → `{token, user}` |
 | `POST /auth/google` | `{idToken}` | Verifikasi JWKS Google (`aud`=GOOGLE_CLIENT_ID, `iss`, `exp`) → upsert `provider='google'` → `{token, user}` |

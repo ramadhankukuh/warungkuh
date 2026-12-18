@@ -11,6 +11,12 @@ import { signJwt } from '../lib/jwt';
 
 const auth = new Hono<AppEnv>();
 
+// Konfigurasi publik untuk klien (client ID Google memang publik, bukan rahasia).
+// Dipakai app bila APK tidak dibuild dengan --dart-define=GOOGLE_SERVER_CLIENT_ID.
+auth.get('/auth/config', (c) => {
+  return c.json({ googleClientId: c.env.GOOGLE_CLIENT_ID ?? '' });
+});
+
 const kolomUser = 'id, nama, username, email, role, provider, foto_url';
 
 function bersih(body: unknown): { nama?: string; username?: string; password?: string } {
