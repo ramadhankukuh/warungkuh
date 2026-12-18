@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -77,7 +78,31 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       setState(() => _busy = false);
       _toast(e.message);
-    } catch (_) {
+    } on GoogleSignInException catch (e) {
+      debugPrint('GoogleSignInException: ${e.code} ${e.description}');
+      if (!mounted) return;
+      setState(() => _busy = false);
+      final detail = (e.description ?? '').trim();
+      _toast(switch (e.code) {
+        GoogleSignInExceptionCode.canceled =>
+          'Login Google dibatalkan / OAuth belum cocok. Cek package + SHA-1 Android di Google Cloud.',
+        GoogleSignInExceptionCode.clientConfigurationError =>
+          'Konfigurasi OAuth Google salah (package, SHA-1, atau client ID).',
+        GoogleSignInExceptionCode.providerConfigurationError =>
+          'Google Sign-In tidak tersedia di perangkat ini (cek Play Services).',
+        GoogleSignInExceptionCode.uiUnavailable =>
+          'Tidak bisa menampilkan pilihan akun Google.',
+        _ => 'Login Google gagal (${e.code.name})'
+            '${detail.isEmpty ? '' : ': $detail'}',
+      });
+    } on PlatformException catch (e) {
+      debugPrint('PlatformException Google: ${e.code} ${e.message}');
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _toast('Login Google gagal (${e.code})'
+          '${e.message == null || e.message!.isEmpty ? '' : ': ${e.message}'}');
+    } catch (e) {
+      debugPrint('Login Google gagal: $e');
       if (!mounted) return;
       setState(() => _busy = false);
       _toast('Login Google dibatalkan atau gagal');
@@ -89,17 +114,21 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
+      // Nama izin harus nama Graph API (public_profile), bukan publicProfile.
       final hasil = await FacebookAuth.instance.login(
-        permissions: ['publicProfile', 'email'],
+        permissions: ['public_profile', 'email'],
       );
       final token = hasil.accessToken?.tokenString;
       if (hasil.status == LoginStatus.cancelled) {
         throw ApiException('Login Facebook dibatalkan');
       }
       if (hasil.status != LoginStatus.success || token == null) {
+        final detail = (hasil.message ?? '').trim();
+        debugPrint('Login Facebook gagal: $detail');
         throw ApiException(
-          'Login Facebook gagal. Pastikan App ID dan Client Token Facebook benar, '
-          'dan akunmu terdaftar sebagai tester di dashboard Meta.',
+          'Login Facebook gagal'
+          '${detail.isEmpty ? '' : ': $detail'}. '
+          'Pastikan akunmu terdaftar sebagai tester di dashboard Meta.',
         );
       }
       await AuthService.loginWithFacebook(token);
@@ -108,6 +137,12 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       setState(() => _busy = false);
       _toast(e.message);
+    } on PlatformException catch (e) {
+      debugPrint('PlatformException Facebook: ${e.code} ${e.message}');
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _toast('Login Facebook gagal (${e.code})'
+          '${e.message == null || e.message!.isEmpty ? '' : ': ${e.message}'}');
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
